@@ -1,0 +1,26 @@
+import 'package:kai/main.dart';
+import 'package:kai/services/responder.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final ahora = DateTime(2026, 12, 10, 13, 5);
+
+  test('responde hora, fecha y saludo', () {
+    expect(responder('¿Qué hora es?', ahora), 'Es la 1:05.');
+    expect(
+      responder('qué día es hoy', ahora),
+      'Hoy es jueves 10 de diciembre de 2026.',
+    );
+    expect(responder('Hola', ahora), startsWith('Hola, soy KAI'));
+  });
+
+  test('no confunde palabras parecidas', () {
+    expect(responder('ahora no', ahora), contains('Todavía no sé'));
+  });
+
+  testWidgets('muestra el botón de hablar', (tester) async {
+    await tester.pumpWidget(const KaiApp());
+    expect(find.byIcon(Icons.mic), findsOneWidget);
+  });
+}
