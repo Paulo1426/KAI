@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/home_screen.dart';
+import 'services/cerebro.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (hayServidor) {
+    await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
+  }
   runApp(const KaiApp());
 }
 

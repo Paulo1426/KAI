@@ -16,7 +16,9 @@ void main() {
   });
 
   test('no confunde palabras parecidas', () {
-    expect(responder('ahora no', ahora), contains('Todavía no sé'));
+    expect(responder('ahora no', ahora), isNull);
+    expect(responder('hola, cuéntame un chiste', ahora), isNull);
+    expect(responder('¿a qué hora abre el banco?', ahora), isNull);
   });
 
   testWidgets('muestra el botón de hablar', (tester) async {

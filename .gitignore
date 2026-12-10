@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Datos del servidor de cada quien (ver env.example.json)
+env.json
+supabase/.temp/

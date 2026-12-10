@@ -5,7 +5,8 @@
       "name": "KAI",
       "type": "dart",
       "request": "launch",
-      "program": "lib/main.dart"
+      "program": "lib/main.dart",
+      "toolArgs": ["--dart-define-from-file=env.json"]
     }
   ]
 }

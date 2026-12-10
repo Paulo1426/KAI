@@ -1,17 +1,23 @@
-# kai
+# KAI
 
-A new Flutter project.
+Asistente de voz para teléfonos, en Flutter.
 
-## Getting Started
+## Ejecutar
 
-This project is a starting point for a Flutter application.
+Copia `env.example.json` como `env.json` y pulsa F5 en VS Code. Sin datos en `env.json`,
+KAI solo contesta el saludo, la hora, la fecha y su nombre.
 
-A few resources to get you started if this is your first Flutter project:
+## Servidor (Supabase)
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+1. Crea un proyecto y activa Authentication > Sign In / Providers > Anonymous sign-ins.
+2. En Edge Functions > Secrets agrega `GEMINI_API_KEY`.
+3. Publica la base de datos y la función:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+   ```
+   npx supabase login
+   npx supabase link --project-ref TU_REF
+   npx supabase db push
+   npx supabase functions deploy preguntar
+   ```
+
+4. Pon en `env.json` la URL del proyecto y la clave *publishable* (nunca la *secret*).

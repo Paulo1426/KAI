@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../services/cerebro.dart';
 import '../services/responder.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -14,6 +15,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _voz = SpeechToText();
   final _habla = FlutterTts();
+  final _cerebro = Cerebro();
+
+  int _turno = 0; // para descartar respuestas que llegan tarde
 
   bool _escuchando = false;
   bool _respondido = false;
@@ -33,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     try {
+      _turno++;
       await _habla.stop(); // para que no se escuche a sí misma
       final disponible = await _voz.initialize(
         onStatus: _alCambiarEstado,
@@ -72,7 +77,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _contestar(String texto) async {
     if (_respondido || texto.trim().isEmpty) return;
     _respondido = true;
-    final respuesta = responder(texto, DateTime.now());
+    final turno = ++_turno;
+    var respuesta = responder(texto, DateTime.now());
+    if (respuesta == null && hayServidor) {
+      _mostrar('Pensando…');
+      respuesta = await _cerebro.preguntar(texto);
+      if (!mounted || turno != _turno) return;
+    }
+    respuesta ??= 'Te escuché decir: $texto. Todavía no sé hacer eso.';
     _mostrar(respuesta);
     await _habla.setLanguage('es-US');
     await _habla.speak(respuesta);
