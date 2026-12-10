@@ -112,8 +112,6 @@ flutter_launcher_icons:
   ios: true
   adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: lib/assets/icon/icono_primer_plano.png
-  web:
-    generate: true
   windows:
     generate: true
     icon_size: 256
