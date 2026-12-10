@@ -1,8 +1,17 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kai/services/cerebro.dart';
 import 'package:kai/services/voces.dart';
 
 void main() {
+  test('los nombres de contactos no salen del teléfono', () {
+    expect(
+      sinContactos('llamar', 'Toca llamar para Ana.'),
+      isNot(contains('Ana')),
+    );
+    expect(sinContactos(null, 'Son las 3.'), 'Son las 3.');
+  });
+
   testWidgets('sin servidor habla la voz del teléfono', (tester) async {
     final dicho = <MethodCall>[];
     for (final canal in ['flutter_tts', 'kai/acciones']) {

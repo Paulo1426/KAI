@@ -48,15 +48,14 @@ android {
 
     buildTypes {
         release {
+            // R8 recorta y ofusca el código Java/Kotlin y quita recursos sin usar.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Sin la firma propia se usa la de depuración, que no sirve para publicar.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
-}
-
-// El APK que se descarga es para teléfonos: sin las librerías de emulador (x86).
-androidComponents.onVariants(androidComponents.selector().withBuildType("release")) {
-    it.packaging.jniLibs.excludes.add("**/x86*/**")
 }
 
 kotlin {

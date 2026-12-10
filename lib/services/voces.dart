@@ -30,6 +30,8 @@ class Habla {
     final turno = _turno;
     try {
       final audio = await pedirVoz(texto, voz.name);
+      // Antes de escribir: una frase vieja no debe pisar el audio de la nueva.
+      if (turno != _turno) return true;
       final archivo = File('${(await getTemporaryDirectory()).path}/kai.wav');
       await archivo.writeAsBytes(audio);
       if (turno != _turno) return true;

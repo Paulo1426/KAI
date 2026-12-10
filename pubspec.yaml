@@ -31,9 +31,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
   speech_to_text: ^7.5.0
   flutter_tts: ^4.2.5
   supabase_flutter: ^2.18.4
@@ -67,7 +64,7 @@ flutter:
 
   assets:
     - lib/assets/video/agujero.mp4
-    - lib/assets/img/logo.png
+    - lib/assets/img/logo.webp
     - lib/assets/fonts/OFL-Fredoka.txt
     - lib/assets/fonts/OFL-Nunito.txt
   fonts:

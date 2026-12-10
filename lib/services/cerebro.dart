@@ -31,6 +31,11 @@ Future<Uint8List> pedirVoz(String texto, String voz) async {
   return res.data as Uint8List;
 }
 
+/// Lo que se puede mandar fuera del teléfono: al llamar, la frase trae nombres
+/// de contactos.
+String sinContactos(String? accion, String frase) =>
+    accion == 'llamar' ? 'Revisa la pantalla para la llamada.' : frase;
+
 /// Pregunta a la IA a través del servidor y recuerda los últimos turnos.
 class Cerebro {
   var _historial = <Map<String, String>>[];
@@ -66,10 +71,7 @@ class Cerebro {
               accion['nombre'] as String,
               accion['args'] as Map,
             );
-      // Lo que dice al llamar trae nombres de contactos: no salen del teléfono.
-      final recordado = accion?['nombre'] == 'llamar'
-          ? 'Revisa la pantalla para la llamada.'
-          : respuesta;
+      final recordado = sinContactos(accion?['nombre'] as String?, respuesta);
       mensajes.add({'rol': 'model', 'texto': recordado});
       _historial = mensajes.length > 6
           ? mensajes.sublist(mensajes.length - 6)

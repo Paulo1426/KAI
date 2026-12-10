@@ -8,6 +8,7 @@ import '../services/responder.dart';
 import '../services/voces.dart';
 import '../tema.dart';
 import '../widgets/agujero_negro.dart';
+import '../widgets/cabe.dart';
 import 'bienvenida_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -249,20 +250,24 @@ class _HomeScreenState extends State<HomeScreen> {
     ],
   );
 
-  /// Las letras arriba y el interruptor abajo; si no caben, se desplazan.
+  /// Las letras arriba y el interruptor abajo; lo que no cabe se encoge.
   Widget _panel(BuildContext context) => LayoutBuilder(
     builder: (_, espacio) {
       // En pantallas anchas las tarjetas no pasan de 560.
       final lado = ((espacio.maxWidth - 560) / 2).clamp(16.0, double.infinity);
-      return SingleChildScrollView(
+      return Padding(
         padding: EdgeInsets.symmetric(horizontal: lado),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: espacio.maxHeight),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [_letras(context), _manosLibresTarjeta()],
-          ),
+        child: Column(
+          children: [
+            Expanded(child: Cabe(child: _letras(context))),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: espacio.maxHeight * 0.45),
+              child: Cabe(
+                alineacion: Alignment.bottomCenter,
+                child: _manosLibresTarjeta(),
+              ),
+            ),
+          ],
         ),
       );
     },
@@ -277,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
             child: Image.asset(
-              'lib/assets/img/logo.png',
+              'lib/assets/img/logo.webp',
               width: 44,
               height: 44,
               excludeFromSemantics: true,

@@ -27,7 +27,7 @@ void main() {
     await tester.pumpWidget(const KaiApp(primeraVez: true));
     expect(find.text('Voz masculina'), findsOneWidget);
     expect(find.text('Voz femenina'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Continuar'), 300);
+    expect(find.text('Continuar'), findsOneWidget);
   });
 
   testWidgets('muestra el botón de hablar', (tester) async {

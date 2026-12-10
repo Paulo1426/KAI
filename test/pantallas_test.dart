@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kai/main.dart';
+import 'package:kai/widgets/cabe.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _pantallas = {
@@ -13,6 +14,23 @@ const _pantallas = {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('una respuesta larga se encoge hasta caber', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 200,
+            height: 100,
+            child: Cabe(child: Text('palabra ' * 200)),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.byType(Text)).bottom, lessThanOrEqualTo(100.01));
+  });
 
   for (final MapEntry(key: nombre, value: medida) in _pantallas.entries) {
     for (final letra in [1.0, 2.0]) {
@@ -27,11 +45,18 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
         expect(find.byIcon(Icons.mic).hitTestable(), findsOneWidget);
+        expect(find.byType(Scrollable), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(const KaiApp(primeraVez: true));
-        await tester.scrollUntilVisible(find.text('Continuar'), 200);
+        await tester.pump();
         expect(tester.takeException(), isNull);
+        expect(find.byType(Scrollable), findsNothing);
+        expect(find.text('Continuar').hitTestable(), findsOneWidget);
+        expect(
+          tester.getRect(find.byType(FilledButton)).bottom,
+          lessThanOrEqualTo(medida.height),
+        );
       });
     }
   }
