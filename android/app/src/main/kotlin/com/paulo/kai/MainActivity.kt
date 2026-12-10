@@ -5,7 +5,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.ContactsContract
@@ -17,6 +19,8 @@ import io.flutter.plugin.common.MethodChannel
 import java.text.Normalizer
 
 private const val PERMISO_CONTACTOS = 71
+private const val PERMISO_ESCUCHA = 72
+private const val PERMISO_INICIAL = 73
 
 class MainActivity : FlutterActivity() {
     private var llamada: Pair<String, MethodChannel.Result>? = null
@@ -24,6 +28,8 @@ class MainActivity : FlutterActivity() {
 
     // Para cuando la invocación como asistente es la que arranca la app.
     private var invocado = false
+    private var activacion: MethodChannel.Result? = null
+    private var inicio: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         invocado = savedInstanceState == null && esInvocacion(intent)
@@ -33,6 +39,21 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (esInvocacion(intent)) canal?.invokeMethod("invocado", null)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        EscuchaService.appVisible = true
+    }
+
+    override fun onPause() {
+        EscuchaService.appVisible = false
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        EscuchaService.pausadoHasta = 0
+        super.onDestroy()
     }
 
     private fun esInvocacion(intent: Intent) =
@@ -46,10 +67,19 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun atender(orden: MethodCall, result: MethodChannel.Result) {
-        if (orden.method == "fue_invocado") {
-            result.success(invocado)
-            invocado = false
-            return
+        when (orden.method) {
+            "fue_invocado" -> {
+                result.success(invocado)
+                invocado = false
+                return
+            }
+            "pedir_permisos" -> return pedirPermisos(result)
+            "escucha_activa" -> return result.success(EscuchaService.activo)
+            "pausar_escucha" -> {
+                EscuchaService.pausadoHasta =
+                    if (orden.argument<Boolean>("pausa") == true) SystemClock.elapsedRealtime() + 120_000 else 0
+                return result.success(null)
+            }
         }
         responder(result) {
             when (orden.method) {
@@ -67,6 +97,8 @@ class MainActivity : FlutterActivity() {
                 )
                 "llamar" -> pedirLlamada(orden.argument<String>("quien")!!, result)
                 "ajustes_asistente" -> ajustesAsistente()
+                "activar_escucha" -> activarEscucha(result)
+                "desactivar_escucha" -> desactivarEscucha()
                 else -> "Todavía no sé hacer eso."
             }
         }
@@ -87,6 +119,51 @@ class MainActivity : FlutterActivity() {
     private fun ajustesAsistente(): String {
         startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
         return "Elige KAI en \"App de asistente digital\"."
+    }
+
+    private fun concedido(permiso: String) =
+        checkSelfPermission(permiso) == PackageManager.PERMISSION_GRANTED
+
+    private fun pedirPermisos(result: MethodChannel.Result) {
+        val faltan = buildList {
+            add(Manifest.permission.RECORD_AUDIO)
+            add(Manifest.permission.READ_CONTACTS)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.filterNot(::concedido)
+        if (faltan.isEmpty() || inicio != null) return result.success(null)
+        inicio = result
+        requestPermissions(faltan.toTypedArray(), PERMISO_INICIAL)
+    }
+
+    private fun activarEscucha(result: MethodChannel.Result): String? {
+        val faltan = buildList {
+            if (!concedido(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= 33 && !concedido(Manifest.permission.POST_NOTIFICATIONS)) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        if (faltan.isEmpty()) return iniciarEscucha()
+        if (activacion != null) return "Primero responde los permisos."
+        activacion = result
+        requestPermissions(faltan.toTypedArray(), PERMISO_ESCUCHA)
+        return null
+    }
+
+    private fun iniciarEscucha(): String {
+        val servicio = Intent(this, EscuchaService::class.java)
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(servicio) else startService(servicio)
+        EscuchaService.activo = true
+        if (Settings.canDrawOverlays(this)) return "Listo. Di «oye KAI»."
+        startActivity(
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
+        )
+        return "Activa «Mostrar sobre otras apps» para que pueda abrirme al oírte."
+    }
+
+    private fun desactivarEscucha(): String {
+        stopService(Intent(this, EscuchaService::class.java))
+        EscuchaService.activo = false
+        return "Ya no estoy esperando «oye KAI»."
     }
 
     private fun alarma(hora: Int, minuto: Int, mensaje: String?): String {
@@ -189,6 +266,23 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(code: Int, permisos: Array<out String>, resultados: IntArray) {
         super.onRequestPermissionsResult(code, permisos, resultados)
+        if (code == PERMISO_INICIAL) {
+            inicio?.success(null)
+            inicio = null
+            return
+        }
+        if (code == PERMISO_ESCUCHA) {
+            val result = activacion ?: return
+            activacion = null
+            responder(result) {
+                if (concedido(Manifest.permission.RECORD_AUDIO)) {
+                    iniciarEscucha()
+                } else {
+                    "Sin permiso de micrófono no puedo esperar «oye KAI»."
+                }
+            }
+            return
+        }
         if (code != PERMISO_CONTACTOS) return
         val (quien, result) = llamada ?: return
         llamada = null

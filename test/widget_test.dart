@@ -2,8 +2,10 @@ import 'package:kai/main.dart';
 import 'package:kai/services/responder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   final ahora = DateTime(2026, 12, 10, 13, 5);
 
   test('responde hora, fecha y saludo', () {
@@ -21,8 +23,16 @@ void main() {
     expect(responder('¿a qué hora abre el banco?', ahora), isNull);
   });
 
+  testWidgets('la primera vez pide elegir voz', (tester) async {
+    await tester.pumpWidget(const KaiApp(primeraVez: true));
+    expect(find.text('Voz 1'), findsOneWidget);
+    expect(find.text('Voz 2'), findsOneWidget);
+    expect(find.text('Continuar'), findsOneWidget);
+  });
+
   testWidgets('muestra el botón de hablar', (tester) async {
     await tester.pumpWidget(const KaiApp());
     expect(find.byIcon(Icons.mic), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsOneWidget);
   });
 }

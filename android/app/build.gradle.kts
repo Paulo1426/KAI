@@ -1,3 +1,6 @@
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -43,3 +46,42 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Reconocimiento sin conexion para "oye KAI".
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
+    implementation("com.alphacephei:vosk-android:0.3.75") {
+        exclude(group = "net.java.dev.jna", module = "jna")
+    }
+}
+
+// El modelo de voz (39 MB, Apache 2.0) no va en git: se baja al compilar y se verifica.
+val modeloVoz = "vosk-model-small-es-0.42"
+val modeloSha = "09b239888f633ef2f0b4e09736e3d9936acfd810bc65d53fad45261762c6511f"
+val carpetaModelo = layout.buildDirectory.dir("modelo-voz").get().asFile
+
+val descargarModelo by tasks.registering {
+    inputs.property("sha", modeloSha)
+    outputs.dir(carpetaModelo)
+    doLast {
+        val destino = carpetaModelo
+        destino.deleteRecursively()
+        destino.mkdirs()
+        val zip = temporaryDir.resolve("modelo.zip")
+        URI("https://alphacephei.com/vosk/models/$modeloVoz.zip").toURL().openStream().use { entrada ->
+            zip.outputStream().use { entrada.copyTo(it) }
+        }
+        val sha = MessageDigest.getInstance("SHA-256").digest(zip.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(sha == modeloSha) { "El modelo de voz descargado no es el esperado: $sha" }
+        project.copy {
+            from(project.zipTree(zip))
+            into(destino)
+        }
+        // Vosk usa este archivo para saber si ya lo copio al telefono.
+        destino.resolve("$modeloVoz/uuid").writeText(modeloSha)
+    }
+}
+
+android.sourceSets.getByName("main").assets.srcDir(carpetaModelo)
+tasks.named("preBuild") { dependsOn(descargarModelo) }

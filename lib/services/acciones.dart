@@ -31,3 +31,30 @@ Future<void> escucharInvocaciones(void Function() alInvocar) async {
     // Solo Android tiene asistente.
   }
 }
+
+/// Si está encendida la espera de "oye KAI".
+Future<bool> escuchaActiva() async {
+  try {
+    return await _canal.invokeMethod<bool>('escucha_activa') ?? false;
+  } on MissingPluginException {
+    return false;
+  }
+}
+
+/// Suelta el micrófono mientras la app lo usa o está hablando.
+Future<void> pausarEscucha(bool pausa) async {
+  try {
+    await _canal.invokeMethod<void>('pausar_escucha', {'pausa': pausa});
+  } on MissingPluginException {
+    // Solo Android escucha en segundo plano.
+  }
+}
+
+/// Pide de una vez los permisos que usa la app y espera la respuesta.
+Future<void> pedirPermisos() async {
+  try {
+    await _canal.invokeMethod<void>('pedir_permisos');
+  } on MissingPluginException {
+    // Fuera de Android se piden al usar cada función.
+  }
+}

@@ -47,3 +47,6 @@ app.*.map.json
 # Datos del servidor de cada quien (ver env.example.json)
 env.json
 supabase/.temp/
+
+# Informes de Gradle
+android/build/

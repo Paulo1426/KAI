@@ -21,3 +21,9 @@ KAI solo contesta el saludo, la hora, la fecha y su nombre.
    ```
 
 4. Pon en `env.json` la URL del proyecto y la clave *publishable* (nunca la *secret*).
+
+## Palabra de activación
+
+Con el interruptor "Esperar «oye KAI»", el teléfono la reconoce sin conexión con
+[Vosk](https://alphacephei.com/vosk/) y su modelo pequeño en español (Apache 2.0).
+La primera compilación descarga el modelo (39 MB).

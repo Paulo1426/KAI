@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'screens/bienvenida_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/cerebro.dart';
 
@@ -9,11 +11,15 @@ Future<void> main() async {
   if (hayServidor) {
     await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
   }
-  runApp(const KaiApp());
+  final preferencias = await SharedPreferences.getInstance();
+  final configurado = preferencias.getBool(claveConfigurado) ?? false;
+  runApp(KaiApp(primeraVez: !configurado));
 }
 
 class KaiApp extends StatelessWidget {
-  const KaiApp({super.key});
+  const KaiApp({super.key, this.primeraVez = false});
+
+  final bool primeraVez;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +33,13 @@ class KaiApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      home: const HomeScreen(),
+      home: primeraVez
+          ? BienvenidaScreen(
+              alTerminar: (context) => Navigator.of(context).pushReplacement(
+                MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+              ),
+            )
+          : const HomeScreen(),
     );
   }
 }
