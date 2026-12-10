@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../services/acciones.dart';
 import '../services/cerebro.dart';
 import '../services/responder.dart';
 
@@ -23,6 +24,18 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _respondido = false;
   String _oido = '';
   String _respuesta = 'Toca el micrófono y háblame.';
+
+  @override
+  void initState() {
+    super.initState();
+    escucharInvocaciones(() {
+      if (mounted && !_escuchando) _alternar();
+    });
+  }
+
+  Future<void> _elegirComoAsistente() async {
+    _mostrar(await ejecutarAccion('ajustes_asistente', {}));
+  }
 
   @override
   void dispose() {
@@ -125,7 +138,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('KAI'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text('KAI'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            onPressed: _elegirComoAsistente,
+            tooltip: 'Usar KAI como asistente del teléfono',
+            icon: const Icon(Icons.assistant),
+          ),
+        ],
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 140),

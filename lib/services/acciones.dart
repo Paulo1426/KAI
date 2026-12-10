@@ -18,3 +18,16 @@ Future<String> ejecutarAccion(String nombre, Map args) async {
     return 'No pude hacerlo en este teléfono.';
   }
 }
+
+/// Llama a [alInvocar] cuando abren KAI como asistente del teléfono, también
+/// cuando eso es lo que arranca la app.
+Future<void> escucharInvocaciones(void Function() alInvocar) async {
+  _canal.setMethodCallHandler((orden) async {
+    if (orden.method == 'invocado') alInvocar();
+  });
+  try {
+    if (await _canal.invokeMethod<bool>('fue_invocado') ?? false) alInvocar();
+  } on MissingPluginException {
+    // Solo Android tiene asistente.
+  }
+}

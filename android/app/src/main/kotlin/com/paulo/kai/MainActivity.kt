@@ -5,9 +5,11 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Bundle
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.ContactsContract
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -18,14 +20,37 @@ private const val PERMISO_CONTACTOS = 71
 
 class MainActivity : FlutterActivity() {
     private var llamada: Pair<String, MethodChannel.Result>? = null
+    private var canal: MethodChannel? = null
+
+    // Para cuando la invocación como asistente es la que arranca la app.
+    private var invocado = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        invocado = savedInstanceState == null && esInvocacion(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (esInvocacion(intent)) canal?.invokeMethod("invocado", null)
+    }
+
+    private fun esInvocacion(intent: Intent) =
+        intent.action == Intent.ACTION_ASSIST &&
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kai/acciones")
-            .setMethodCallHandler(::atender)
+        canal = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kai/acciones")
+            .also { it.setMethodCallHandler(::atender) }
     }
 
     private fun atender(orden: MethodCall, result: MethodChannel.Result) {
+        if (orden.method == "fue_invocado") {
+            result.success(invocado)
+            invocado = false
+            return
+        }
         responder(result) {
             when (orden.method) {
                 "alarma" -> alarma(
@@ -41,6 +66,7 @@ class MainActivity : FlutterActivity() {
                     orden.argument<Number>("inicio")!!.toLong(),
                 )
                 "llamar" -> pedirLlamada(orden.argument<String>("quien")!!, result)
+                "ajustes_asistente" -> ajustesAsistente()
                 else -> "Todavía no sé hacer eso."
             }
         }
@@ -55,6 +81,12 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             result.error("accion", e.message, null)
         }
+    }
+
+    // Android no deja pedir este permiso con un diálogo: se elige en Ajustes.
+    private fun ajustesAsistente(): String {
+        startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+        return "Elige KAI en \"App de asistente digital\"."
     }
 
     private fun alarma(hora: Int, minuto: Int, mensaje: String?): String {

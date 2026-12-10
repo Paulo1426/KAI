@@ -24,6 +24,13 @@ void main() {
     );
   });
 
+  test('avisa si la app arrancó como asistente', () async {
+    var veces = 0;
+    mensajero.setMockMethodCallHandler(canal, (c) async => true);
+    await escucharInvocaciones(() => veces++);
+    expect(veces, 1);
+  });
+
   test('sin código nativo lo dice', () async {
     mensajero.setMockMethodCallHandler(canal, null);
     expect(await ejecutarAccion('mapa', {}), contains('Android'));
