@@ -50,3 +50,15 @@ supabase/.temp/
 
 # Informes de Gradle
 android/build/
+
+# Firma del APK y símbolos de la ofuscación: guardar copia aparte, nunca subirlos
+*.jks
+*.keystore
+android/key.properties
+build/symbols/
+
+# KAI es solo para teléfonos
+/linux/
+/macos/
+/web/
+/windows/

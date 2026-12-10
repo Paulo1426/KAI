@@ -102,7 +102,8 @@ para preguntar y para usar sus voces; sin conexión habla la voz del teléfono.
 ## 🛠️ Para desarrolladores
 
 Hecho con Flutter, Supabase, Gemini y [Vosk](https://alphacephei.com/vosk/). Datos del clima:
-[Open-Meteo](https://open-meteo.com/).
+[Open-Meteo](https://open-meteo.com/). KAI es solo para teléfonos: el proyecto no incluye
+web ni escritorio.
 
 ### Ejecutar
 
@@ -130,14 +131,22 @@ El modelo de las voces es `gemini-3.8-flash-lite-tts` (se cambia con el secreto
 
 ### Publicar una versión
 
-Con `android/key.properties` y su archivo `.jks` (no van en git; guarda copia de los dos):
+Antes de publicar, guarda en un lugar seguro estas tres cosas. No están en GitHub
+(`.gitignore` las excluye):
+
+| Qué | Para qué | Si se pierde |
+|---|---|---|
+| `android/app/kai-release.jks` | Firma el APK. | No se puede actualizar la app instalada. |
+| `android/key.properties` | Contraseña de la firma. | Lo mismo. |
+| `build/symbols/` | Traduce los errores del código ofuscado. `flutter clean` la borra. | No se pueden leer los errores de esa versión. |
+
+Con la firma en su sitio:
 
 ```
 flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols --dart-define-from-file=env.json
 ```
 
-El código sale ofuscado. Guarda una copia de `build/symbols` de cada versión publicada:
-sin ella no se pueden leer sus errores (`flutter symbolize`).
+El código sale ofuscado; los errores se leen con `flutter symbolize`.
 
 A la versión `apk-latest` de GitHub se suben `app-arm64-v8a-release.apk` como
 `kai_v_1.0.0.apk` y `app-armeabi-v7a-release.apk` como `kai_v_1.0.0_32bits.apk`.
