@@ -1,0 +1,25 @@
+import { accionValida, HERRAMIENTAS } from "./acciones.ts";
+import { cielo } from "./clima.ts";
+import { accionDe } from "./gemini.ts";
+
+function cierto(v: unknown, que: string) {
+  if (!v) throw new Error(que);
+}
+
+Deno.test("acepta acciones completas y rechaza las malas", () => {
+  cierto(accionValida("alarma", { hora: 7, minuto: 0 }), "alarma");
+  cierto(!accionValida("alarma", { hora: 25, minuto: 0 }), "hora fuera de rango");
+  cierto(!accionValida("temporizador", { segundos: "60" }), "segundos como texto");
+  cierto(accionValida("recordatorio", { titulo: "x", fecha_hora: "2026-12-11T08:00:00" }), "ok");
+  cierto(!accionValida("recordatorio", { titulo: "x", fecha_hora: "mañana" }), "fecha mala");
+  cierto(!accionValida("llamar", { quien: "" }), "sin nombre");
+  cierto(!accionValida("borrar_todo", {}), "desconocida");
+  cierto(HERRAMIENTAS.every((h) => h.parameters.required.length > 0), "sin obligatorios");
+});
+
+Deno.test("lee la llamada a herramienta", () => {
+  const datos = { candidates: [{ content: { parts: [{ functionCall: { name: "mapa", args: { destino: "x" } } }] } }] };
+  cierto(accionDe(datos)?.nombre === "mapa", "nombre");
+  cierto(accionDe({}) === null, "sin acción");
+  cierto(cielo(0) === "cielo despejado" && cielo(95) === "tormenta", "cielo");
+});

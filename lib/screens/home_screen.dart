@@ -103,11 +103,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void _mostrarError(String error) {
     debugPrint('Error de voz: $error');
     final sinVoz = error == 'error_no_match' || error == 'error_speech_timeout';
-    _mostrar(
-      sinVoz
-          ? 'No te escuché. Toca el micrófono e inténtalo otra vez.'
-          : 'No pude escucharte ($error).',
-    );
+    _mostrar(switch (error) {
+      _ when sinVoz => 'No te escuché. Toca el micrófono e inténtalo otra vez.',
+      // Pasa cuando el teléfono no tiene un servicio de reconocimiento de voz.
+      'error_client' =>
+        'No pude usar el reconocimiento de voz. Revisa que "Servicios de voz '
+            'de Google" esté instalado y activo.',
+      _ => 'No pude escucharte ($error).',
+    });
   }
 
   void _mostrar(String respuesta) {

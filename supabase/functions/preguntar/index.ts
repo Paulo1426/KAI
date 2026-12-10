@@ -1,5 +1,7 @@
 import { withSupabase } from "npm:@supabase/server@1";
-import { peticion, textoDe, validar } from "./gemini.ts";
+import { accionValida } from "./acciones.ts";
+import { clima } from "./clima.ts";
+import { accionDe, peticion, textoDe, validar } from "./gemini.ts";
 
 const MODELO = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
 const POR_USUARIO_AL_DIA = 50;
@@ -44,7 +46,22 @@ export default {
       if (res) console.error("gemini", res.status, await res.text());
       return error(502, "la IA no respondió");
     }
-    const respuesta = textoDe(await res.json());
+    const salida = await res.json();
+    const accion = accionDe(salida);
+    if (accion) {
+      if (!accionValida(accion.nombre, accion.args)) {
+        console.error("accion no válida", accion.nombre);
+        return Response.json({ respuesta: "No entendí bien. ¿Me lo repites?" });
+      }
+      if (accion.nombre !== "clima") return Response.json({ accion });
+      const informe = await clima(String(accion.args.ciudad), accion.args.manana === true)
+        .catch((e) => {
+          console.error(e.message);
+          return "No pude consultar el clima ahora.";
+        });
+      return Response.json({ respuesta: informe });
+    }
+    const respuesta = textoDe(salida);
     return respuesta ? Response.json({ respuesta }) : error(502, "respuesta vacía");
   }),
 };
