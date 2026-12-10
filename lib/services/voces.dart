@@ -1,71 +1,57 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'acciones.dart';
+import 'cerebro.dart';
 
 const claveVoz = 'voz';
 
-class Voz {
-  const Voz({this.datos, this.tono = 1.0});
+/// Las dos voces; el nombre es el que entiende el servidor.
+enum Voz { hombre, mujer }
 
-  /// Voz del teléfono; null deja la voz en español por defecto.
-  final Map<String, String>? datos;
-  final double tono;
-}
-
-// Voces de Google que suenan distintas entre sí.
-const _preferidas = ['es-us-x-sfb-local', 'es-us-x-esd-local'];
-
-/// Dos voces en español sin internet. Si el teléfono solo tiene una,
-/// se diferencian por el tono.
-List<Voz> elegirVoces(List<dynamic> disponibles) {
-  final utiles = [
-    for (final v in disponibles.cast<Map>())
-      if ('${v['locale']}'.toLowerCase().startsWith('es') &&
-          v['network_required'] != '1' &&
-          !'${v['features']}'.contains('notInstalled'))
-        {'name': '${v['name']}', 'locale': '${v['locale']}'},
-  ];
-  int orden(Map<String, String> v) {
-    final i = _preferidas.indexOf(v['name']!);
-    if (i >= 0) return i;
-    final local = v['locale']!;
-    return local == 'es-US' || local == 'es-CO' ? 2 : 3;
-  }
-
-  utiles.sort((a, b) {
-    final porOrden = orden(a).compareTo(orden(b));
-    return porOrden != 0 ? porOrden : a['name']!.compareTo(b['name']!);
-  });
-  // "es-us-x-sfb-local" y "es-us-x-sfb-network" son la misma persona.
-  String persona(Map<String, String> v) =>
-      v['name']!.replaceAll(RegExp(r'-(local|network)$'), '');
-  if (utiles.isNotEmpty) {
-    final primera = utiles.first;
-    for (final otra in utiles.skip(1)) {
-      if (persona(otra) != persona(primera)) {
-        return [Voz(datos: primera), Voz(datos: otra)];
-      }
-    }
-  }
-  final unica = utiles.isEmpty ? null : utiles.first;
-  return [Voz(datos: unica, tono: 1.15), Voz(datos: unica, tono: 0.8)];
-}
-
-Future<List<Voz>> vocesDelTelefono(FlutterTts habla) async {
-  try {
-    return elegirVoces(await habla.getVoices as List<dynamic>);
-  } catch (_) {
-    return elegirVoces(const []);
-  }
-}
-
-Future<void> aplicarVoz(FlutterTts habla, Voz voz) async {
-  await habla.setLanguage('es-US');
-  if (voz.datos != null) await habla.setVoice(voz.datos!);
-  await habla.setPitch(voz.tono);
-}
-
-Future<Voz> vozElegida(FlutterTts habla) async {
+Future<Voz> vozElegida() async {
   final guardada = (await SharedPreferences.getInstance()).getInt(claveVoz);
-  final voces = await vocesDelTelefono(habla);
-  return voces[guardada == 1 ? 1 : 0];
+  return Voz.values[guardada == 1 ? 1 : 0];
+}
+
+/// Dice frases con la voz de KAI, que genera el servidor.
+class Habla {
+  final _telefono = FlutterTts();
+  int _turno = 0;
+
+  /// Termina cuando acaba de sonar. Devuelve false si tuvo que usar la voz del
+  /// teléfono porque la de KAI no llegó. [alSonar] avisa cuando empieza.
+  Future<bool> decir(String texto, Voz voz, {VoidCallback? alSonar}) async {
+    await callar();
+    final turno = _turno;
+    try {
+      final audio = await pedirVoz(texto, voz.name);
+      final archivo = File('${(await getTemporaryDirectory()).path}/kai.wav');
+      await archivo.writeAsBytes(audio);
+      if (turno != _turno) return true;
+      alSonar?.call();
+      await reproducirAudio(archivo.path);
+      return true;
+    } catch (e) {
+      debugPrint('Voz de KAI: $e');
+    }
+    if (turno != _turno) return false;
+    // Sin internet (o sin cupo) habla el teléfono.
+    await _telefono.awaitSpeakCompletion(true);
+    await _telefono.setLanguage('es-US');
+    await _telefono.setPitch(voz == Voz.hombre ? 0.8 : 1.15);
+    alSonar?.call();
+    await _telefono.speak(texto);
+    return false;
+  }
+
+  Future<void> callar() async {
+    _turno++;
+    await detenerAudio();
+    await _telefono.stop();
+  }
 }

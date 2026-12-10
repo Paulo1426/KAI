@@ -38,6 +38,8 @@ dependencies:
   flutter_tts: ^4.2.5
   supabase_flutter: ^2.18.4
   shared_preferences: ^2.5.6
+  path_provider: ^2.1.6
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -50,6 +52,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
+  video_player_platform_interface: ^6.9.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -61,6 +64,19 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - lib/assets/video/agujero.mp4
+    - lib/assets/img/logo.png
+    - lib/assets/fonts/OFL-Fredoka.txt
+    - lib/assets/fonts/OFL-Nunito.txt
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: lib/assets/fonts/Fredoka.ttf
+    - family: Nunito
+      fonts:
+        - asset: lib/assets/fonts/Nunito.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../services/acciones.dart';
 import '../services/cerebro.dart';
 import '../services/responder.dart';
 import '../services/voces.dart';
+import '../tema.dart';
+import '../widgets/agujero_negro.dart';
 import 'bienvenida_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -17,9 +19,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _voz = SpeechToText();
-  final _habla = FlutterTts();
+  final _habla = Habla();
   final _cerebro = Cerebro();
-  Voz? _timbre; // la voz elegida
+  final _fondo = GlobalKey(); // para que girar no reinicie el video
 
   int _turno = 0; // para descartar respuestas que llegan tarde
 
@@ -35,7 +37,6 @@ class _HomeScreenState extends State<HomeScreen> {
     escucharInvocaciones(() {
       if (mounted && !_escuchando) _alternar();
     });
-    _habla.awaitSpeakCompletion(true); // para reanudar la escucha al terminar
     _alVolver = AppLifecycleListener(onResume: _revisarEscucha);
     _revisarEscucha();
   }
@@ -59,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _cambiarVoz() async {
-    await _habla.stop();
+    await _habla.callar();
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -69,7 +70,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
-    _timbre = null;
   }
 
   Future<void> _elegirComoAsistente() async {
@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _alVolver.dispose();
     _voz.cancel();
-    _habla.stop();
+    _habla.callar();
     super.dispose();
   }
 
@@ -91,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     try {
       _turno++;
-      await _habla.stop(); // para que no se escuche a sí misma
+      await _habla.callar(); // para que no se escuche a sí misma
       await pausarEscucha(true);
       final disponible = await _voz.initialize(
         onStatus: _alCambiarEstado,
@@ -134,16 +134,18 @@ class _HomeScreenState extends State<HomeScreen> {
     _respondido = true;
     final turno = ++_turno;
     var respuesta = responder(texto, DateTime.now());
+    String? enVoz;
     if (respuesta == null && hayServidor) {
       _mostrar('Pensando…');
-      respuesta = await _cerebro.preguntar(texto);
+      final dada = await _cerebro.preguntar(texto);
       if (!mounted || turno != _turno) return;
+      respuesta = dada.texto;
+      enVoz = dada.enVoz;
     }
     respuesta ??= 'Te escuché decir: $texto. Todavía no sé hacer eso.';
     _mostrar(respuesta);
     try {
-      await aplicarVoz(_habla, _timbre ??= await vozElegida(_habla));
-      await _habla.speak(respuesta);
+      await _habla.decir(enVoz ?? respuesta, await vozElegida());
     } finally {
       if (turno == _turno) await pausarEscucha(false);
     }
@@ -151,7 +153,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _alCambiarEstado(String estado) {
     if (!mounted || estado == SpeechToText.listeningStatus) return;
-    if (_oido.isEmpty) pausarEscucha(false); // si oyó algo, reanuda al contestar
+    // Si oyó algo, la escucha se reanuda al contestar.
+    if (_oido.isEmpty) pausarEscucha(false);
     setState(() {
       _escuchando = false;
       if (_oido.isEmpty && _respuesta == 'Escuchando…') {
@@ -184,62 +187,177 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final estilos = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('KAI'),
-        centerTitle: true,
-        actions: [
+      backgroundColor: noche,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: LayoutBuilder(
+          builder: (context, espacio) {
+            final boton = (espacio.biggest.shortestSide * 0.24).clamp(
+              80.0,
+              160.0,
+            );
+            return espacio.maxWidth > espacio.maxHeight
+                ? _enHorizontal(context, boton)
+                : _enVertical(context, boton, espacio.maxHeight);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _enVertical(BuildContext context, double boton, double alto) => Stack(
+    fit: StackFit.expand,
+    children: [
+      AgujeroNegro(key: _fondo),
+      Center(child: _microfono(boton)),
+      SafeArea(
+        child: Align(alignment: Alignment.topCenter, child: _cabecera(context)),
+      ),
+      Padding(
+        // La mitad de abajo, desde el borde del micrófono, que está al centro.
+        padding: EdgeInsets.only(top: alto / 2 + boton / 2 + 16),
+        child: SafeArea(top: false, child: _panel(context)),
+      ),
+    ],
+  );
+
+  Widget _enHorizontal(BuildContext context, double boton) => Row(
+    children: [
+      Expanded(
+        child: ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AgujeroNegro(key: _fondo),
+              Center(child: _microfono(boton)),
+            ],
+          ),
+        ),
+      ),
+      Expanded(
+        child: SafeArea(
+          left: false,
+          child: Column(
+            children: [
+              _cabecera(context),
+              Expanded(child: _panel(context)),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  /// Las letras arriba y el interruptor abajo; si no caben, se desplazan.
+  Widget _panel(BuildContext context) => LayoutBuilder(
+    builder: (_, espacio) {
+      // En pantallas anchas las tarjetas no pasan de 560.
+      final lado = ((espacio.maxWidth - 560) / 2).clamp(16.0, double.infinity);
+      return SingleChildScrollView(
+        padding: EdgeInsets.symmetric(horizontal: lado),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: espacio.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [_letras(context), _manosLibresTarjeta()],
+          ),
+        ),
+      );
+    },
+  );
+
+  Widget _cabecera(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 592),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.asset(
+              'lib/assets/img/logo.png',
+              width: 44,
+              height: 44,
+              excludeFromSemantics: true,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'KAI',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge!.copyWith(color: claro, fontSize: 28),
+            ),
+          ),
           IconButton(
             onPressed: _cambiarVoz,
+            color: claro,
             tooltip: 'Cambiar la voz de KAI',
             icon: const Icon(Icons.record_voice_over),
           ),
           IconButton(
             onPressed: _elegirComoAsistente,
+            color: claro,
             tooltip: 'Usar KAI como asistente del teléfono',
             icon: const Icon(Icons.assistant),
           ),
         ],
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 140),
-          child: Column(
-            spacing: 24,
-            children: [
-              SwitchListTile(
-                title: const Text('Esperar «oye KAI»'),
-                subtitle: const Text(
-                  'También con la app cerrada. Gasta más batería.',
+    ),
+  );
+
+  Widget _microfono(double lado) => SizedBox.square(
+    dimension: lado,
+    child: FloatingActionButton(
+      onPressed: _alternar,
+      tooltip: _escuchando ? 'Dejar de escuchar' : 'Hablar',
+      backgroundColor: _escuchando ? azul : ambar,
+      foregroundColor: _escuchando ? Colors.white : tinta,
+      elevation: 12,
+      shape: const CircleBorder(side: BorderSide(color: claro, width: 4)),
+      child: Icon(_escuchando ? Icons.stop : Icons.mic, size: lado * 0.4),
+    ),
+  );
+
+  Widget _letras(BuildContext context) {
+    final estilos = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          spacing: 12,
+          children: [
+            if (_oido.isNotEmpty)
+              Text(
+                '“$_oido”',
+                style: estilos.titleMedium!.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
                 ),
-                value: _manosLibres,
-                onChanged: _cambiarEscucha,
+                textAlign: TextAlign.center,
               ),
-              if (_oido.isNotEmpty)
-                Text(
-                  '“$_oido”',
-                  style: estilos.titleMedium,
-                  textAlign: TextAlign.center,
-                ),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _respuesta,
-                  style: estilos.headlineSmall,
-                  textAlign: TextAlign.center,
-                ),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _respuesta,
+                style: estilos.headlineSmall!.copyWith(fontSize: 20),
+                textAlign: TextAlign.center,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: FloatingActionButton.large(
-        onPressed: _alternar,
-        tooltip: _escuchando ? 'Dejar de escuchar' : 'Hablar',
-        child: Icon(_escuchando ? Icons.stop : Icons.mic),
       ),
     );
   }
+
+  Widget _manosLibresTarjeta() => Card(
+    child: SwitchListTile(
+      title: const Text('Esperar «oye KAI»'),
+      subtitle: const Text('También con la app cerrada. Gasta más batería.'),
+      value: _manosLibres,
+      onChanged: _cambiarEscucha,
+    ),
+  );
 }

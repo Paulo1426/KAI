@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/bienvenida_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/cerebro.dart';
+import 'tema.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,16 +24,21 @@ class KaiApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const color = Color(0xFF6C4CF1);
     return MaterialApp(
       title: 'KAI',
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: color)),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: color,
-          brightness: Brightness.dark,
-        ),
-      ),
+      debugShowCheckedModeBanner: false,
+      theme: temaKai(),
+      // En tablets la letra crece, respetando el ajuste del usuario.
+      builder: (context, child) {
+        final medidas = MediaQuery.of(context);
+        if (medidas.size.shortestSide < 600) return child!;
+        return MediaQuery(
+          data: medidas.copyWith(
+            textScaler: TextScaler.linear(medidas.textScaler.scale(1) * 1.25),
+          ),
+          child: child!,
+        );
+      },
       home: primeraVez
           ? BienvenidaScreen(
               alTerminar: (context) => Navigator.of(context).pushReplacement(

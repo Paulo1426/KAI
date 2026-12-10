@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/acciones.dart';
@@ -23,8 +22,10 @@ class BienvenidaScreen extends StatefulWidget {
 }
 
 class _BienvenidaScreenState extends State<BienvenidaScreen> {
-  final _habla = FlutterTts();
+  final _habla = Habla();
   int _elegida = 0;
+  int? _esperando; // la voz que se está pidiendo
+  bool _sinConexion = false;
   bool _guardando = false;
 
   @override
@@ -37,21 +38,33 @@ class _BienvenidaScreenState extends State<BienvenidaScreen> {
 
   @override
   void dispose() {
-    _habla.stop();
+    _habla.callar();
     super.dispose();
   }
 
-  Future<void> _probar(int i) async {
-    setState(() => _elegida = i);
-    await _habla.stop();
-    final voces = await vocesDelTelefono(_habla);
-    await aplicarVoz(_habla, voces[i]);
-    await _habla.speak('Hola, soy KAI. Así suena mi voz.');
+  Future<void> _probar(Voz voz) async {
+    setState(() {
+      _elegida = voz.index;
+      _esperando = voz.index;
+      _sinConexion = false;
+    });
+    final deKai = await _habla.decir(
+      'Hola, soy KAI. Así suena mi voz.',
+      voz,
+      alSonar: () {
+        if (mounted) setState(() => _esperando = null);
+      },
+    );
+    if (!mounted || _elegida != voz.index) return;
+    setState(() {
+      _esperando = null;
+      _sinConexion = !deKai;
+    });
   }
 
   Future<void> _continuar() async {
     setState(() => _guardando = true);
-    await _habla.stop();
+    await _habla.callar();
     if (!widget.soloVoz) await pedirPermisos();
     final preferencias = await SharedPreferences.getInstance();
     await preferencias.setInt(claveVoz, _elegida);
@@ -73,45 +86,90 @@ class _BienvenidaScreenState extends State<BienvenidaScreen> {
         title: Text(widget.soloVoz ? 'Voz de KAI' : 'Bienvenido a KAI'),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Elige mi voz', style: estilos.titleLarge),
-            const Text('Tócala para escucharla.'),
-            for (var i = 0; i < 2; i++)
-              ListTile(
-                selected: _elegida == i,
-                leading: Icon(
-                  _elegida == i
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(28),
+                    child: Image.asset(
+                      'lib/assets/img/logo.png',
+                      height: 96,
+                      semanticLabel: 'Logo de KAI',
+                    ),
+                  ),
                 ),
-                title: Text('Voz ${i + 1}'),
-                trailing: const Icon(Icons.volume_up),
-                onTap: () => _probar(i),
-              ),
-            if (!widget.soloVoz) ...[
-              const SizedBox(height: 24),
-              Text('Permisos', style: estilos.titleLarge),
-              const Text('Al continuar, el teléfono te preguntará por cada uno.'),
-              _permiso(Icons.mic, 'Micrófono', 'Para escucharte.'),
-              _permiso(
-                Icons.contacts,
-                'Contactos',
-                'Para llamar a alguien por su nombre.',
-              ),
-              _permiso(
-                Icons.notifications,
-                'Notificaciones',
-                'Para avisarte cuando espero «oye KAI».',
-              ),
-            ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _guardando ? null : _continuar,
-              child: Text(widget.soloVoz ? 'Guardar' : 'Continuar'),
+                Text('Elige mi voz', style: estilos.titleLarge),
+                const Text('Tócala para escucharla.'),
+                for (final voz in Voz.values)
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      selected: _elegida == voz.index,
+                      leading: Icon(
+                        _elegida == voz.index
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                      ),
+                      title: Text(
+                        voz == Voz.hombre ? 'Voz masculina' : 'Voz femenina',
+                      ),
+                      subtitle: Text(
+                        voz == Voz.hombre
+                            ? 'Serena y formal'
+                            : 'Ágil y directa',
+                      ),
+                      trailing: _esperando == voz.index
+                          ? const SizedBox.square(
+                              dimension: 24,
+                              child: CircularProgressIndicator(
+                                semanticsLabel: 'Preparando la voz',
+                              ),
+                            )
+                          : const Icon(Icons.volume_up),
+                      onTap: () => _probar(voz),
+                    ),
+                  ),
+                if (_sinConexion)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      'Sin conexión con KAI: esa fue la voz del teléfono.',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                if (!widget.soloVoz) ...[
+                  const SizedBox(height: 24),
+                  Text('Permisos', style: estilos.titleLarge),
+                  const Text(
+                    'Al continuar, el teléfono te preguntará por cada uno.',
+                  ),
+                  _permiso(Icons.mic, 'Micrófono', 'Para escucharte.'),
+                  _permiso(
+                    Icons.contacts,
+                    'Contactos',
+                    'Para llamar a alguien por su nombre.',
+                  ),
+                  _permiso(
+                    Icons.notifications,
+                    'Notificaciones',
+                    'Para avisarte cuando espero «oye KAI».',
+                  ),
+                ],
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: _guardando ? null : _continuar,
+                  child: Text(widget.soloVoz ? 'Guardar' : 'Continuar'),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -7,11 +7,40 @@ const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseKey = String.fromEnvironment('SUPABASE_KEY');
 const hayServidor = supabaseUrl != '' && supabaseKey != '';
 
+/// El cliente del servidor, con una sesión anónima si no había ninguna.
+Future<SupabaseClient> _conSesion() async {
+  final supabase = Supabase.instance.client;
+  if (supabase.auth.currentSession == null) {
+    await supabase.auth.signInAnonymously();
+  }
+  return supabase;
+}
+
+/// El audio WAV de [texto] dicho con la voz 'hombre' o 'mujer'.
+Future<Uint8List> pedirVoz(String texto, String voz) async {
+  if (!hayServidor) throw StateError('No hay servidor configurado.');
+  final res = await (await _conSesion()).functions
+      .invoke(
+        'hablar',
+        body: {
+          'texto': texto.length > 600 ? texto.substring(0, 600) : texto,
+          'voz': voz,
+        },
+      )
+      .timeout(const Duration(seconds: 20));
+  return res.data as Uint8List;
+}
+
 /// Pregunta a la IA a través del servidor y recuerda los últimos turnos.
 class Cerebro {
   var _historial = <Map<String, String>>[];
 
-  Future<String> preguntar(String texto) async {
+  static ({String texto, String enVoz}) _ambos(String frase) =>
+      (texto: frase, enVoz: frase);
+
+  /// [texto] es lo que se muestra; [enVoz] lo que se puede mandar a decir al
+  /// servidor.
+  Future<({String texto, String enVoz})> preguntar(String texto) async {
     final mensajes = [
       ..._historial,
       {
@@ -20,11 +49,7 @@ class Cerebro {
       },
     ];
     try {
-      final supabase = Supabase.instance.client;
-      if (supabase.auth.currentSession == null) {
-        await supabase.auth.signInAnonymously();
-      }
-      final res = await supabase.functions
+      final res = await (await _conSesion()).functions
           .invoke(
             'preguntar',
             body: {
@@ -37,23 +62,31 @@ class Cerebro {
       final accion = datos['accion'] as Map?;
       final respuesta = accion == null
           ? datos['respuesta'] as String
-          : await ejecutarAccion(accion['nombre'] as String, accion['args'] as Map);
+          : await ejecutarAccion(
+              accion['nombre'] as String,
+              accion['args'] as Map,
+            );
       // Lo que dice al llamar trae nombres de contactos: no salen del teléfono.
       final recordado = accion?['nombre'] == 'llamar'
-          ? 'Preparé la llamada.'
+          ? 'Revisa la pantalla para la llamada.'
           : respuesta;
       mensajes.add({'rol': 'model', 'texto': recordado});
       _historial = mensajes.length > 6
           ? mensajes.sublist(mensajes.length - 6)
           : mensajes;
-      return respuesta;
+      return (texto: respuesta, enVoz: recordado);
     } on FunctionException catch (e) {
       debugPrint('Error del servidor: $e');
-      if (e.status == 429) return 'Llegaste al límite de preguntas por hoy.';
-      return 'Mi servidor tuvo un problema. Inténtalo en un momento.';
+      return _ambos(
+        e.status == 429
+            ? 'Llegaste al límite de preguntas por hoy.'
+            : 'Mi servidor tuvo un problema. Inténtalo en un momento.',
+      );
     } catch (e) {
       debugPrint('Error al preguntar: $e');
-      return 'No pude conectarme. Revisa tu internet e inténtalo otra vez.';
+      return _ambos(
+        'No pude conectarme. Revisa tu internet e inténtalo otra vez.',
+      );
     }
   }
 }

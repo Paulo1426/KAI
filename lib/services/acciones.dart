@@ -58,3 +58,15 @@ Future<void> pedirPermisos() async {
     // Fuera de Android se piden al usar cada función.
   }
 }
+
+/// Reproduce un archivo de audio y termina cuando acaba o lo detienen.
+Future<void> reproducirAudio(String ruta) =>
+    _canal.invokeMethod<void>('reproducir', {'ruta': ruta});
+
+Future<void> detenerAudio() async {
+  try {
+    await _canal.invokeMethod<void>('callar');
+  } on MissingPluginException {
+    // Solo Android reproduce la voz de KAI.
+  }
+}

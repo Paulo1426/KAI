@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -30,6 +32,8 @@ class MainActivity : FlutterActivity() {
     private var invocado = false
     private var activacion: MethodChannel.Result? = null
     private var inicio: MethodChannel.Result? = null
+    private var reproductor: MediaPlayer? = null
+    private var alAcabar: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         invocado = savedInstanceState == null && esInvocacion(intent)
@@ -53,6 +57,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         EscuchaService.pausadoHasta = 0
+        reproductor?.release()
         super.onDestroy()
     }
 
@@ -72,6 +77,11 @@ class MainActivity : FlutterActivity() {
                 result.success(invocado)
                 invocado = false
                 return
+            }
+            "reproducir" -> return reproducir(orden.argument<String>("ruta")!!, result)
+            "callar" -> {
+                callar()
+                return result.success(null)
             }
             "pedir_permisos" -> return pedirPermisos(result)
             "escucha_activa" -> return result.success(EscuchaService.activo)
@@ -113,6 +123,40 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             result.error("accion", e.message, null)
         }
+    }
+
+    // La respuesta llega al terminar de sonar, o al detenerlo.
+    private fun reproducir(ruta: String, result: MethodChannel.Result) {
+        callar()
+        try {
+            reproductor = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build(),
+                )
+                setDataSource(ruta)
+                setOnCompletionListener { callar() }
+                setOnErrorListener { _, _, _ ->
+                    callar()
+                    true
+                }
+                prepare()
+                start()
+            }
+            alAcabar = result
+        } catch (e: Exception) {
+            callar()
+            result.error("audio", e.message, null)
+        }
+    }
+
+    private fun callar() {
+        reproductor?.release()
+        reproductor = null
+        alAcabar?.success(null)
+        alAcabar = null
     }
 
     // Android no deja pedir este permiso con un diálogo: se elige en Ajustes.
