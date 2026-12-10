@@ -1,10 +1,17 @@
 import java.net.URI
 import java.security.MessageDigest
+import java.util.Properties
 
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// La firma va en android/key.properties, fuera de git.
+val claves = Properties().apply {
+    val archivo = rootProject.file("key.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
 
 android {
@@ -28,13 +35,28 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    signingConfigs {
+        if (!claves.isEmpty) {
+            create("release") {
+                storeFile = file(claves.getProperty("storeFile"))
+                storePassword = claves.getProperty("storePassword")
+                keyAlias = claves.getProperty("keyAlias")
+                keyPassword = claves.getProperty("keyPassword")
+            }
         }
     }
+
+    buildTypes {
+        release {
+            // Sin la firma propia se usa la de depuración, que no sirve para publicar.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+}
+
+// El APK que se descarga es para teléfonos: sin las librerías de emulador (x86).
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) {
+    it.packaging.jniLibs.excludes.add("**/x86*/**")
 }
 
 kotlin {
