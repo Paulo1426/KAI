@@ -13,6 +13,17 @@ void main() {
       sinContactos('whatsapp', 'Chat con Ana listo.'),
       isNot(contains('Ana')),
     );
+    expect(
+      sinContactos(
+        'llamar',
+        'Encontré varios: Ana, Ana Gómez. ¿A quién llamo?',
+      ),
+      'Encontré varios contactos. ¿A cuál?',
+    );
+    expect(
+      sinContactos('sms', 'Mensaje para Ana listo.'),
+      'Revisa la pantalla.',
+    );
     expect(sinContactos(null, 'Son las 3.'), 'Son las 3.');
   });
 

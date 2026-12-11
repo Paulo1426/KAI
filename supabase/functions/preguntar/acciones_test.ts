@@ -22,7 +22,17 @@ Deno.test("acepta acciones completas y rechaza las malas", () => {
   cierto(accionValida("controlar", { accion: "pausa" }), "pausa");
   cierto(!accionValida("controlar", { accion: "apagar" }), "control desconocido");
   cierto(!accionValida("borrar_todo", {}), "desconocida");
-  cierto(HERRAMIENTAS.every((h) => h.parameters.required.length > 0), "sin obligatorios");
+  cierto(
+    HERRAMIENTAS.every((h) => !h.parameters || h.parameters.required.length > 0),
+    "sin obligatorios",
+  );
+  cierto(accionValida("sms", { quien: "Ana", texto: "ya llegué" }), "sms");
+  cierto(!accionValida("sms", { texto: "hola" }), "sms sin contacto");
+  cierto(accionValida("linterna", { estado: "encender" }), "linterna");
+  cierto(!accionValida("linterna", { estado: "prender" }), "linterna mal escrita");
+  cierto(accionValida("ajustes", { cual: "wifi" }), "ajustes");
+  cierto(!accionValida("ajustes", { cual: "todo" }), "ajustes desconocidos");
+  cierto(accionValida("bateria", {}), "batería");
 });
 
 Deno.test("lee la llamada a herramienta", () => {

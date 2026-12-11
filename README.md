@@ -59,6 +59,10 @@ Consulta también las [últimas versiones de KAI](https://github.com/Paulo1426/K
 | 💬 WhatsApp | «Escríbele a Ana por WhatsApp que ya voy» | Deja el mensaje listo; tú tocas enviar. |
 | 📲 Llamada por WhatsApp | «Llama a Ana por WhatsApp» | Inicia la llamada o la videollamada; si no puede, abre el chat. |
 | ⏯️ Controles | «Pausa la música», «sube el volumen» | Maneja lo que suena en el teléfono. |
+| ✉️ SMS | «Mándale un mensaje a Ana que ya llegué» | Deja el SMS escrito; tú tocas enviar. |
+| 🔦 Linterna | «Enciende la linterna» | La enciende o la apaga. |
+| ⚙️ Ajustes | «Abre los ajustes del Wi-Fi» | Abre esa pantalla de ajustes. |
+| 🔋 Batería | «¿Cuánta batería me queda?» | Te dice el nivel y si está cargando. |
 | 📅 Recordatorios | «Recuérdame pagar el viernes» | Prepara el evento en el calendario. |
 | 🌦️ Clima | «¿Va a llover mañana en Cali?» | Consulta el pronóstico. |
 
@@ -66,6 +70,7 @@ Consulta también las [últimas versiones de KAI](https://github.com/Paulo1426/K
 
 ## ✨ Características principales
 
+- **Conversa:** si KAI te pregunta algo («¿a cuál Ana?»), se queda escuchando tu respuesta sin que toques el micrófono.
 - **Dos voces:** una masculina, serena y formal, y una femenina, ágil y directa.
 - **«Oye KAI»:** la frase se reconoce en el teléfono, sin internet y sin guardar audio, también
   con la app cerrada. Gasta más batería.

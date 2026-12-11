@@ -9,6 +9,7 @@ const opcion = (descripcion: string, valores: string[]) => ({
 });
 
 const TIPOS_WHATSAPP = ["mensaje", "llamada", "videollamada"];
+const AJUSTES = ["wifi", "bluetooth", "pantalla", "sonido", "bateria", "ubicacion", "redes", "aplicaciones"];
 const CONTROLES = ["pausa", "seguir", "siguiente", "anterior", "subir_volumen", "bajar_volumen"];
 
 function herramienta(
@@ -17,7 +18,10 @@ function herramienta(
   properties: Record<string, unknown>,
   required = Object.keys(properties),
 ) {
-  return { name, description, parameters: { type: "object", properties, required } };
+  // Sin parámetros, la API de Gemini pide no mandar "parameters".
+  return Object.keys(properties).length === 0
+    ? { name, description }
+    : { name, description, parameters: { type: "object", properties, required } };
 }
 
 export const HERRAMIENTAS = [
@@ -46,6 +50,17 @@ export const HERRAMIENTAS = [
   herramienta("controlar", "Controla la música o el volumen que suena en el teléfono.", {
     accion: opcion("Qué hacer", CONTROLES),
   }),
+  herramienta("sms", "Prepara un mensaje de texto (SMS) para un contacto guardado.", {
+    quien: texto("Nombre del contacto tal como lo dijo el usuario"),
+    texto: texto("Mensaje que quiere enviar"),
+  }, ["quien"]),
+  herramienta("linterna", "Enciende o apaga la linterna del teléfono.", {
+    estado: opcion("encender o apagar", ["encender", "apagar"]),
+  }),
+  herramienta("ajustes", "Abre una pantalla de ajustes del teléfono (no puede activar nada solo).", {
+    cual: opcion("Qué ajustes abrir", AJUSTES),
+  }),
+  herramienta("bateria", "Dice cuánta batería le queda al teléfono.", {}),
   herramienta("recordatorio", "Crea un recordatorio en el calendario.", {
     titulo: texto("Qué hay que recordar"),
     fecha_hora: texto("Fecha y hora local, formato 2026-12-31T08:00:00"),
@@ -81,6 +96,14 @@ export function accionValida(nombre: string, a: Record<string, unknown>): boolea
     case "whatsapp":
       return esTexto(a.quien) && TIPOS_WHATSAPP.includes(a.tipo as string) &&
         (a.texto === undefined || esTexto(a.texto));
+    case "sms":
+      return esTexto(a.quien) && (a.texto === undefined || esTexto(a.texto));
+    case "linterna":
+      return a.estado === "encender" || a.estado === "apagar";
+    case "ajustes":
+      return AJUSTES.includes(a.cual as string);
+    case "bateria":
+      return true;
     case "controlar":
       return CONTROLES.includes(a.accion as string);
     case "recordatorio":

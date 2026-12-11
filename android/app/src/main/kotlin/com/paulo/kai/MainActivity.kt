@@ -6,10 +6,13 @@ import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -122,6 +125,10 @@ class MainActivity : FlutterActivity() {
                     orden.argument<String>("texto"),
                 )
                 "controlar" -> controlar(orden.argument<String>("accion")!!)
+                "sms" -> sms(orden.argument<String>("quien")!!, orden.argument<String>("texto"))
+                "linterna" -> linterna(orden.argument<String>("estado")!!)
+                "ajustes" -> ajustes(orden.argument<String>("cual")!!)
+                "bateria" -> bateria()
                 "ajustes_asistente" -> ajustesAsistente()
                 "activar_escucha" -> activarEscucha(result)
                 "desactivar_escucha" -> desactivarEscucha()
@@ -308,15 +315,9 @@ class MainActivity : FlutterActivity() {
     // Mensajes: enlace oficial wa.me con el número del contacto. Llamadas: la fila de WhatsApp del
     // contacto en la agenda; si no está, se abre el chat.
     private fun whatsapp(quien: String, tipo: String, texto: String?): String {
-        if (!concedido(Manifest.permission.READ_CONTACTS)) {
-            return "Necesito el permiso de contactos para usar WhatsApp."
-        }
-        val posibles = contactos(quien)
-        if (posibles.isEmpty()) return "No encontré a $quien en tus contactos."
-        if (posibles.size > 1) {
-            return "Encontré varios: ${posibles.keys.take(3).joinToString(", ")}. ¿A quién busco?"
-        }
-        val (nombre, telefono) = posibles.entries.first().let { it.key to it.value }
+        val (contacto, frase) = contactoUnico(quien, "¿A quién busco?")
+        if (contacto == null) return frase!!
+        val (nombre, telefono) = contacto.key to contacto.value
         if (tipo != "mensaje") {
             filaWhatsapp(nombre, if (tipo == "llamada") "voip.call" else "video.call")?.let { fila ->
                 startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(fila.first, fila.second).setPackage(WHATSAPP))
@@ -349,6 +350,49 @@ class MainActivity : FlutterActivity() {
             }
         }
         return null
+    }
+
+    // Deja el SMS escrito: quien lo envía es el usuario.
+    private fun sms(quien: String, texto: String?): String {
+        val (contacto, frase) = contactoUnico(quien, "¿A quién escribo?")
+        if (contacto == null) return frase!!
+        startActivity(
+            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(contacto.value)))
+                .putExtra("sms_body", texto ?: ""),
+        )
+        return if (texto != null) "Mensaje para ${contacto.key} listo; toca enviar." else "Abro el mensaje para ${contacto.key}."
+    }
+
+    // No pide permiso de cámara: encender el flash no usa la cámara.
+    private fun linterna(estado: String): String {
+        val camaras = getSystemService(CameraManager::class.java)
+        val id = camaras.cameraIdList.firstOrNull {
+            camaras.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        } ?: return "Este teléfono no tiene linterna."
+        camaras.setTorchMode(id, estado == "encender")
+        return if (estado == "encender") "Linterna encendida." else "Linterna apagada."
+    }
+
+    // Android no deja activar estos ajustes desde una app: se abre su pantalla.
+    private fun ajustes(cual: String): String {
+        val (accion, nombre) = when (cual) {
+            "wifi" -> Settings.ACTION_WIFI_SETTINGS to "Wi-Fi"
+            "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS to "Bluetooth"
+            "pantalla" -> Settings.ACTION_DISPLAY_SETTINGS to "pantalla y brillo"
+            "sonido" -> Settings.ACTION_SOUND_SETTINGS to "sonido"
+            "bateria" -> Settings.ACTION_BATTERY_SAVER_SETTINGS to "batería"
+            "ubicacion" -> Settings.ACTION_LOCATION_SOURCE_SETTINGS to "ubicación"
+            "redes" -> Settings.ACTION_WIRELESS_SETTINGS to "redes"
+            else -> Settings.ACTION_APPLICATION_SETTINGS to "aplicaciones"
+        }
+        startActivity(Intent(accion))
+        return "Abro los ajustes de $nombre."
+    }
+
+    private fun bateria(): String {
+        val bateria = getSystemService(BatteryManager::class.java)
+        val nivel = bateria.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        return "Tienes $nivel por ciento de batería" + if (bateria.isCharging) " y está cargando." else "."
     }
 
     private fun controlar(accion: String): String {
@@ -403,13 +447,20 @@ class MainActivity : FlutterActivity() {
         return contactos.filterKeys { simple(it) == simple(quien) }.ifEmpty { contactos }
     }
 
-    private fun llamarContacto(quien: String): String {
+    // El único contacto que coincide con [quien], o la frase que explica por qué no hay uno.
+    private fun contactoUnico(quien: String, pregunta: String): Pair<Map.Entry<String, String>?, String?> {
+        if (!concedido(Manifest.permission.READ_CONTACTS)) return null to "Necesito el permiso de contactos para eso."
         val posibles = contactos(quien)
         return when (posibles.size) {
-            0 -> "No encontré a $quien en tus contactos."
-            1 -> posibles.entries.first().let { marcar(it.value, it.key) }
-            else -> "Encontré varios: ${posibles.keys.take(3).joinToString(", ")}. ¿A quién llamo?"
+            0 -> null to "No encontré a $quien en tus contactos."
+            1 -> posibles.entries.first() to null
+            else -> null to "Encontré varios: ${posibles.keys.take(3).joinToString(", ")}. $pregunta"
         }
+    }
+
+    private fun llamarContacto(quien: String): String {
+        val (contacto, frase) = contactoUnico(quien, "¿A quién llamo?")
+        return contacto?.let { marcar(it.value, it.key) } ?: frase!!
     }
 
     override fun onRequestPermissionsResult(code: Int, permisos: Array<out String>, resultados: IntArray) {
