@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import 'google.dart';
 
 const _canal = MethodChannel('kai/acciones');
 
@@ -11,11 +14,26 @@ Future<String> ejecutarAccion(String nombre, Map args) async {
     ).millisecondsSinceEpoch;
   }
   try {
+    if (nombre == 'agenda') {
+      return await agendaGoogle(DateTime.parse(datos['fecha'] as String));
+    }
+    if (nombre == 'evento') {
+      return await crearEvento(
+        datos['titulo'] as String,
+        DateTime.parse(datos['fecha_hora'] as String),
+        (datos['duracion_min'] as num?)?.toInt() ?? 60,
+      );
+    }
     return await _canal.invokeMethod<String>(nombre, datos) ?? 'Listo.';
   } on MissingPluginException {
     return 'Eso todavía solo funciona en Android.';
   } on PlatformException {
     return 'No pude hacerlo en este teléfono.';
+  } on StateError {
+    return 'Google todavía no está configurado en esta versión de KAI.';
+  } catch (e) {
+    debugPrint('Error en $nombre: $e');
+    return 'No pude conectar con Google. Inténtalo otra vez.';
   }
 }
 

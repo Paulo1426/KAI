@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../services/acciones.dart';
+import '../services/google.dart';
 import '../services/cerebro.dart';
 import '../services/responder.dart';
 import '../services/voces.dart';
@@ -70,6 +71,51 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _cuenta() async {
+    final correo = await cuentaGoogle();
+    if (!mounted) return;
+    final cambiar = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Cuenta de Google'),
+        content: Text(
+          correo == null
+              ? 'Conéctala para que KAI vea y cree eventos en tu calendario.'
+              : 'Conectada como $correo.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cerrar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(correo == null ? 'Conectar con Google' : 'Desconectar'),
+          ),
+        ],
+      ),
+    );
+    if (cambiar != true) return;
+    String? aviso;
+    try {
+      if (correo != null) {
+        await desconectarGoogle();
+      } else if (await conectarGoogle() == null) {
+        aviso = 'No se conectó la cuenta.';
+      }
+    } on StateError {
+      aviso = 'Google todavía no está configurado en esta versión.';
+    } catch (e) {
+      debugPrint('Cuenta de Google: $e');
+      aviso = 'No pude conectar con Google.';
+    }
+    if (aviso != null && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(aviso)));
+    }
   }
 
   Future<void> _elegirComoAsistente() async {
@@ -295,6 +341,12 @@ class _HomeScreenState extends State<HomeScreen> {
             color: Colors.black,
             tooltip: 'Cambiar la voz de KAI',
             icon: const Icon(Icons.record_voice_over),
+          ),
+          IconButton(
+            onPressed: _cuenta,
+            color: Colors.black,
+            tooltip: 'Cuenta de Google y calendario',
+            icon: const Icon(Icons.event),
           ),
           IconButton(
             onPressed: _elegirComoAsistente,

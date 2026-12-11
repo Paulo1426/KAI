@@ -33,6 +33,17 @@ Deno.test("acepta acciones completas y rechaza las malas", () => {
   cierto(accionValida("ajustes", { cual: "wifi" }), "ajustes");
   cierto(!accionValida("ajustes", { cual: "todo" }), "ajustes desconocidos");
   cierto(accionValida("bateria", {}), "batería");
+  cierto(accionValida("agenda", { fecha: "2026-12-12" }), "agenda");
+  cierto(!accionValida("agenda", { fecha: "mañana" }), "agenda con fecha mala");
+  cierto(accionValida("evento", { titulo: "Dentista", fecha_hora: "2026-12-12T17:00:00" }), "evento");
+  cierto(
+    accionValida("evento", { titulo: "Dentista", fecha_hora: "2026-12-12T17:00:00", duracion_min: 30 }),
+    "evento con duración",
+  );
+  cierto(
+    !accionValida("evento", { titulo: "Dentista", fecha_hora: "2026-12-12T17:00:00", duracion_min: 0 }),
+    "duración cero",
+  );
 });
 
 Deno.test("lee la llamada a herramienta", () => {

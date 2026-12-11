@@ -35,6 +35,12 @@ Future<Uint8List> pedirVoz(String texto, String voz) async {
 /// trae nombres de contactos. Si era una duda entre varios, se conserva la
 /// pregunta para que la IA entienda la respuesta.
 String sinContactos(String? accion, String frase) {
+  // La agenda trae lo que el usuario escribió en su calendario: solo el total.
+  if (accion == 'agenda') {
+    return frase.contains(':')
+        ? '${frase.split(':').first}. Los ves en la pantalla.'
+        : frase;
+  }
   if (!const {'llamar', 'whatsapp', 'sms'}.contains(accion)) return frase;
   return frase.trimRight().endsWith('?')
       ? 'Encontré varios contactos. ¿A cuál?'

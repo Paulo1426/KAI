@@ -24,6 +24,17 @@ void main() {
       sinContactos('sms', 'Mensaje para Ana listo.'),
       'Revisa la pantalla.',
     );
+    expect(
+      sinContactos(
+        'agenda',
+        'Hoy tienes 2 eventos: Dentista a las 5; Ana a las 6.',
+      ),
+      'Hoy tienes 2 eventos. Los ves en la pantalla.',
+    );
+    expect(
+      sinContactos('agenda', 'Hoy no tienes eventos.'),
+      'Hoy no tienes eventos.',
+    );
     expect(sinContactos(null, 'Son las 3.'), 'Son las 3.');
   });
 
