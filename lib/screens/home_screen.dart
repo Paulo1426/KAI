@@ -7,7 +7,7 @@ import '../services/cerebro.dart';
 import '../services/responder.dart';
 import '../services/voces.dart';
 import '../tema.dart';
-import '../widgets/agujero_negro.dart';
+import '../widgets/boton_microfono.dart';
 import '../widgets/cabe.dart';
 import 'bienvenida_screen.dart';
 
@@ -22,7 +22,6 @@ class _HomeScreenState extends State<HomeScreen> {
   final _voz = SpeechToText();
   final _habla = Habla();
   final _cerebro = Cerebro();
-  final _fondo = GlobalKey(); // para que girar no reinicie el video
 
   int _turno = 0; // para descartar respuestas que llegan tarde
 
@@ -150,6 +149,10 @@ class _HomeScreenState extends State<HomeScreen> {
     } finally {
       if (turno == _turno) await pausarEscucha(false);
     }
+    // Si KAI preguntó algo, se queda escuchando la respuesta.
+    if (mounted && turno == _turno && respuesta.trimRight().endsWith('?')) {
+      await _alternar();
+    }
   }
 
   void _alCambiarEstado(String estado) {
@@ -189,9 +192,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: noche,
+      backgroundColor: lienzo,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: SystemUiOverlayStyle.dark,
         child: LayoutBuilder(
           builder: (context, espacio) {
             final boton = (espacio.biggest.shortestSide * 0.24).clamp(
@@ -210,14 +213,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _enVertical(BuildContext context, double boton, double alto) => Stack(
     fit: StackFit.expand,
     children: [
-      AgujeroNegro(key: _fondo),
       Center(child: _microfono(boton)),
       SafeArea(
         child: Align(alignment: Alignment.topCenter, child: _cabecera(context)),
       ),
       Padding(
-        // La mitad de abajo, desde el borde del micrófono, que está al centro.
-        padding: EdgeInsets.only(top: alto / 2 + boton / 2 + 16),
+        // La mitad de abajo, desde el borde de las ondas del micrófono, que
+        // está al centro.
+        padding: EdgeInsets.only(top: alto / 2 + boton + 8),
         child: SafeArea(top: false, child: _panel(context)),
       ),
     ],
@@ -225,17 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _enHorizontal(BuildContext context, double boton) => Row(
     children: [
-      Expanded(
-        child: ClipRect(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              AgujeroNegro(key: _fondo),
-              Center(child: _microfono(boton)),
-            ],
-          ),
-        ),
-      ),
+      Expanded(child: Center(child: _microfono(boton))),
       Expanded(
         child: SafeArea(
           left: false,
@@ -294,18 +287,18 @@ class _HomeScreenState extends State<HomeScreen> {
               'KAI',
               style: Theme.of(
                 context,
-              ).textTheme.titleLarge!.copyWith(color: claro, fontSize: 28),
+              ).textTheme.titleLarge!.copyWith(fontSize: 28),
             ),
           ),
           IconButton(
             onPressed: _cambiarVoz,
-            color: claro,
+            color: Colors.black,
             tooltip: 'Cambiar la voz de KAI',
             icon: const Icon(Icons.record_voice_over),
           ),
           IconButton(
             onPressed: _elegirComoAsistente,
-            color: claro,
+            color: Colors.black,
             tooltip: 'Usar KAI como asistente del teléfono',
             icon: const Icon(Icons.assistant),
           ),
@@ -314,18 +307,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
-  Widget _microfono(double lado) => SizedBox.square(
-    dimension: lado,
-    child: FloatingActionButton(
-      onPressed: _alternar,
-      tooltip: _escuchando ? 'Dejar de escuchar' : 'Hablar',
-      backgroundColor: _escuchando ? azul : ambar,
-      foregroundColor: _escuchando ? Colors.white : tinta,
-      elevation: 12,
-      shape: const CircleBorder(side: BorderSide(color: claro, width: 4)),
-      child: Icon(_escuchando ? Icons.stop : Icons.mic, size: lado * 0.4),
-    ),
-  );
+  Widget _microfono(double lado) =>
+      BotonMicrofono(lado: lado, escuchando: _escuchando, alPulsar: _alternar);
 
   Widget _letras(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
@@ -338,9 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
             if (_oido.isNotEmpty)
               Text(
                 '“$_oido”',
-                style: estilos.titleMedium!.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                style: estilos.titleMedium!.copyWith(color: textoSecundario),
                 textAlign: TextAlign.center,
               ),
             Semantics(

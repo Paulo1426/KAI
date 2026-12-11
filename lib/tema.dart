@@ -1,52 +1,102 @@
 import 'package:flutter/material.dart';
 
-// Paleta de https://paletacolorpro.com/en/ui-ux-palette-guide: neutros de base,
-// azul principal y ámbar solo para lo importante (60-30-10).
-const azul = Color(0xFF3B82F6);
-const ambar = Color(0xFFF59E0B);
-const claro = Color(0xFFF9FAFB);
-const tinta = Color(0xFF111827);
-const noche = Color(0xFF111827); // fondo oscuro de la pantalla principal
+// Diseño "Craftwork": lienzo blanco, placas gris muy claro y un solo acento
+// naranja, el del micrófono. Letra: DM Sans (sustituta libre de Euclid Circular).
+const lienzo = Color(0xFFFFFFFF);
+const vitrina = Color(0xFFF9F9F9); // fondo de las vistas previas
+const placa = Color(0xFFF4F4F4);
+const accionSuave = Color(0xFFEFEFEF);
+const borde = Color(0x1A000000); // negro al 10 %
+const bordeFino = Color(0x0F000000); // negro al 6 %
+// Más oscuro que el #999 de la guía: con #999 el texto pequeño no llega a 4.5:1.
+const textoSecundario = Color(0xFF606060);
+const accion = Color(0xFF1E1E1E);
+const naranja = Color(0xFFFF5F1F);
+const tintaCalida = Color(0xFF140700); // texto sobre el naranja
+
+/// Letra de la guía: [tam] y [altura] en píxeles, [rastro] en em.
+TextStyle letra(double tam, double altura, double peso, double rastro) =>
+    TextStyle(
+      fontFamily: 'DMSans',
+      fontSize: tam,
+      height: altura / tam,
+      letterSpacing: rastro * tam,
+      // La fuente es variable: peso y tamaño óptico se piden como ejes.
+      fontVariations: [
+        FontVariation('wght', peso),
+        FontVariation('opsz', tam.clamp(9, 40)),
+      ],
+    );
 
 ThemeData temaKai() {
   final base = ThemeData(
-    fontFamily: 'Nunito',
-    colorScheme: ColorScheme.fromSeed(seedColor: azul).copyWith(
-      primary: const Color(0xFF2563EB), // contraste 5:1 con texto blanco
-      secondary: azul,
-      tertiary: ambar,
-      surface: claro,
-      onSurface: tinta,
-      onSurfaceVariant: const Color(0xFF6B7280),
+    fontFamily: 'DMSans',
+    colorScheme: ColorScheme.fromSeed(seedColor: accion).copyWith(
+      primary: accion,
+      onPrimary: Colors.white,
+      secondary: naranja,
+      onSecondary: tintaCalida,
+      surface: lienzo,
+      onSurface: Colors.black,
+      onSurfaceVariant: textoSecundario,
+      outline: borde,
+      outlineVariant: bordeFino,
       error: const Color(0xFFDC2626),
     ),
   );
-  // Las dos fuentes son variables: el grosor se pide con fontVariations.
-  TextStyle letra(TextStyle estilo, String familia, double grosor) =>
-      estilo.copyWith(
-        fontFamily: familia,
-        fontVariations: [FontVariation('wght', grosor)],
-      );
-  final t = base.textTheme;
+  final textos = base.textTheme
+      .merge(
+        TextTheme(
+          headlineSmall: letra(24, 28, 600, -0.035),
+          titleLarge: letra(26, 32, 600, -0.03),
+          titleMedium: letra(18, 22, 500, -0.02),
+          bodyLarge: letra(16, 22, 500, -0.02),
+          bodyMedium: letra(14, 20, 400, -0.01),
+          labelLarge: letra(16, 22, 500, -0.02),
+        ),
+      )
+      .apply(bodyColor: Colors.black, displayColor: Colors.black);
+  const redondeado10 = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(10)),
+  );
   return base.copyWith(
-    scaffoldBackgroundColor: claro,
-    textTheme: t.copyWith(
-      headlineSmall: letra(t.headlineSmall!, 'Fredoka', 600),
-      titleLarge: letra(t.titleLarge!, 'Fredoka', 600),
-      titleMedium: letra(t.titleMedium!, 'Fredoka', 500),
-      bodyLarge: letra(t.bodyLarge!, 'Nunito', 700),
-      bodyMedium: letra(t.bodyMedium!, 'Nunito', 600),
-      labelLarge: letra(t.labelLarge!, 'Nunito', 800),
+    scaffoldBackgroundColor: lienzo,
+    textTheme: textos,
+    appBarTheme: AppBarTheme(
+      backgroundColor: lienzo,
+      foregroundColor: Colors.black,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: letra(20, 26, 600, -0.03).copyWith(color: Colors.black),
     ),
-    cardTheme: CardThemeData(
-      color: Colors.white,
-      elevation: 8,
-      shadowColor: azul,
-      margin: const EdgeInsets.symmetric(vertical: 6),
+    cardTheme: const CardThemeData(
+      color: placa,
+      elevation: 0,
+      margin: EdgeInsets.symmetric(vertical: 6),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: Color(0xFFBFDBFE), width: 3),
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        side: BorderSide(color: bordeFino),
       ),
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 46),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        shape: redondeado10,
+        backgroundColor: accion,
+        foregroundColor: Colors.white,
+        textStyle: textos.labelLarge,
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) =>
+            s.contains(WidgetState.selected) ? accion : const Color(0xFFA3A3A3),
+      ),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: accion),
   );
 }

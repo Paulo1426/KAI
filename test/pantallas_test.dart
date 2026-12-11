@@ -44,7 +44,7 @@ void main() {
         await tester.pumpWidget(const KaiApp());
         await tester.pump();
         expect(tester.takeException(), isNull);
-        expect(find.byIcon(Icons.mic).hitTestable(), findsOneWidget);
+        expect(find.byTooltip('Hablar').hitTestable(), findsOneWidget);
         expect(find.byType(Scrollable), findsNothing);
 
         await tester.pumpWidget(const SizedBox());

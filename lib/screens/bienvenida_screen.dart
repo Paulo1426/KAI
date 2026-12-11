@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/acciones.dart';
 import '../services/voces.dart';
+import '../tema.dart';
 import '../widgets/cabe.dart';
 
 const claveConfigurado = 'configurado';
@@ -73,13 +74,109 @@ class _BienvenidaScreenState extends State<BienvenidaScreen> {
     if (mounted) widget.alTerminar(context);
   }
 
-  Widget _permiso(IconData icono, String nombre, String paraQue) => ListTile(
-    dense: true,
-    visualDensity: VisualDensity.compact,
-    leading: Icon(icono),
-    title: Text(nombre),
-    subtitle: Text(paraQue),
-  );
+  Widget _permiso(
+    BuildContext context,
+    IconData icono,
+    String nombre,
+    String paraQue,
+  ) {
+    final estilos = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        spacing: 12,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: bordeFino),
+            ),
+            child: Icon(icono, size: 20),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(nombre, style: estilos.bodyLarge),
+                Text(
+                  paraQue,
+                  style: estilos.bodyMedium!.copyWith(color: textoSecundario),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Una voz como vista previa 4:3, con su nombre debajo.
+  Widget _vozTile(BuildContext context, Voz voz) {
+    final estilos = Theme.of(context).textTheme;
+    final elegida = _elegida == voz.index;
+    final hombre = voz == Voz.hombre;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: elegida,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _probar(voz),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 4 / 3,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: vitrina,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: elegida ? accion : borde,
+                      width: elegida ? 2 : 1,
+                    ),
+                  ),
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: _esperando == voz.index
+                            ? const SizedBox.square(
+                                dimension: 28,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                  semanticsLabel: 'Preparando la voz',
+                                ),
+                              )
+                            : const Icon(Icons.volume_up_outlined, size: 32),
+                      ),
+                      if (elegida)
+                        const Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Icon(Icons.check_circle, size: 20),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                hombre ? 'Voz masculina' : 'Voz femenina',
+                style: estilos.titleMedium!.copyWith(fontSize: 16),
+              ),
+              Text(
+                hombre ? 'Serena y formal' : 'Ágil y directa',
+                style: estilos.bodyMedium!.copyWith(color: textoSecundario),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _columna(List<Widget> hijos) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -93,71 +190,95 @@ class _BienvenidaScreenState extends State<BienvenidaScreen> {
     final voces = [
       Center(
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           child: Image.asset(
             'lib/assets/img/logo.webp',
-            height: 72,
+            height: 64,
             semanticLabel: 'Logo de KAI',
           ),
         ),
       ),
-      Text('Elige mi voz', style: estilos.titleLarge),
-      const Text('Tócala para escucharla.'),
-      for (final voz in Voz.values)
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            selected: _elegida == voz.index,
-            leading: Icon(
-              _elegida == voz.index
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-            ),
-            title: Text(voz == Voz.hombre ? 'Voz masculina' : 'Voz femenina'),
-            subtitle: Text(
-              voz == Voz.hombre ? 'Serena y formal' : 'Ágil y directa',
-            ),
-            trailing: _esperando == voz.index
-                ? const SizedBox.square(
-                    dimension: 24,
-                    child: CircularProgressIndicator(
-                      semanticsLabel: 'Preparando la voz',
-                    ),
-                  )
-                : const Icon(Icons.volume_up),
-            onTap: () => _probar(voz),
-          ),
-        ),
+      const SizedBox(height: 12),
+      Text(
+        'Elige mi voz',
+        textAlign: TextAlign.center,
+        style: letra(28, 32, 600, -0.035).copyWith(color: Colors.black),
+      ),
+      Text(
+        'Tócala para escucharla.',
+        textAlign: TextAlign.center,
+        style: letra(16, 24, 400, -0.02).copyWith(color: textoSecundario),
+      ),
+      const SizedBox(height: 16),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [_vozTile(context, Voz.hombre), _vozTile(context, Voz.mujer)],
+      ),
       if (_sinConexion)
         Semantics(
           liveRegion: true,
-          child: Text(
-            'Sin conexión con KAI: esa fue la voz del teléfono.',
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              'Sin conexión con KAI: esa fue la voz del teléfono.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ),
         ),
     ];
     final resto = [
       if (!widget.soloVoz) ...[
-        const SizedBox(height: 8),
-        Text('Permisos', style: estilos.titleLarge),
-        const Text('Al continuar, el teléfono te preguntará por cada uno.'),
-        _permiso(Icons.mic, 'Micrófono', 'Para escucharte.'),
-        _permiso(
-          Icons.contacts,
-          'Contactos',
-          'Para llamar a alguien por su nombre.',
-        ),
-        _permiso(
-          Icons.notifications,
-          'Notificaciones',
-          'Para avisarte cuando espero «oye KAI».',
+        const SizedBox(height: 16),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Permisos', style: estilos.titleMedium),
+                Text(
+                  'Al continuar, el teléfono te preguntará por cada uno.',
+                  style: estilos.bodyMedium!.copyWith(color: textoSecundario),
+                ),
+                const SizedBox(height: 8),
+                _permiso(
+                  context,
+                  Icons.mic_none,
+                  'Micrófono',
+                  'Para escucharte.',
+                ),
+                _permiso(
+                  context,
+                  Icons.contacts_outlined,
+                  'Contactos',
+                  'Para llamar a alguien por su nombre.',
+                ),
+                _permiso(
+                  context,
+                  Icons.notifications_none,
+                  'Notificaciones',
+                  'Para avisarte cuando espero «oye KAI».',
+                ),
+              ],
+            ),
+          ),
         ),
       ],
-      const SizedBox(height: 12),
+      const SizedBox(height: 16),
       FilledButton(
         onPressed: _guardando ? null : _continuar,
-        child: Text(widget.soloVoz ? 'Guardar' : 'Continuar'),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 6,
+          children: [
+            Flexible(child: Text(widget.soloVoz ? 'Guardar' : 'Continuar')),
+            const Icon(Icons.arrow_forward, size: 18),
+          ],
+        ),
       ),
     ];
     return Scaffold(
@@ -175,7 +296,7 @@ class _BienvenidaScreenState extends State<BienvenidaScreen> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: dosColumnas ? 960 : 600),
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   child: Cabe(
                     child: dosColumnas
                         ? Row(
