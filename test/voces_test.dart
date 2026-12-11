@@ -9,6 +9,10 @@ void main() {
       sinContactos('llamar', 'Toca llamar para Ana.'),
       isNot(contains('Ana')),
     );
+    expect(
+      sinContactos('whatsapp', 'Chat con Ana listo.'),
+      isNot(contains('Ana')),
+    );
     expect(sinContactos(null, 'Son las 3.'), 'Son las 3.');
   });
 

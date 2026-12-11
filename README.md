@@ -54,6 +54,11 @@ Consulta también las [últimas versiones de KAI](https://github.com/Paulo1426/K
 | 📞 Llamadas | «Llama a mamá» | Abre el marcador; la llamada la haces tú. |
 | 📱 Apps | «Abre la cámara» | Abre la app instalada. |
 | 🗺️ Mapas | «Llévame al aeropuerto» | Busca el lugar en el mapa. |
+| ▶️ YouTube | «Busca en YouTube recetas de arepas» | Abre la búsqueda. |
+| 🎵 Música | «Pon música de Carlos Vives» | La reproduce en tu app de música; si no tienes, la busca en YouTube. |
+| 💬 WhatsApp | «Escríbele a Ana por WhatsApp que ya voy» | Deja el mensaje listo; tú tocas enviar. |
+| 📲 Llamada por WhatsApp | «Llama a Ana por WhatsApp» | Inicia la llamada o la videollamada; si no puede, abre el chat. |
+| ⏯️ Controles | «Pausa la música», «sube el volumen» | Maneja lo que suena en el teléfono. |
 | 📅 Recordatorios | «Recuérdame pagar el viernes» | Prepara el evento en el calendario. |
 | 🌦️ Clima | «¿Va a llover mañana en Cali?» | Consulta el pronóstico. |
 

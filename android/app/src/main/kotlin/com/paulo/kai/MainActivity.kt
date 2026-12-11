@@ -1,10 +1,13 @@
 package com.paulo.kai
 
 import android.Manifest
+import android.app.SearchManager
 import android.content.ActivityNotFoundException
+import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
@@ -13,7 +16,10 @@ import android.os.SystemClock
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.ContactsContract
+import android.provider.MediaStore
 import android.provider.Settings
+import android.telephony.PhoneNumberUtils
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -23,6 +29,8 @@ import java.text.Normalizer
 private const val PERMISO_CONTACTOS = 71
 private const val PERMISO_ESCUCHA = 72
 private const val PERMISO_INICIAL = 73
+private const val WHATSAPP = "com.whatsapp"
+private const val FILA_WHATSAPP = "vnd.android.cursor.item/vnd.com.whatsapp."
 
 class MainActivity : FlutterActivity() {
     private var llamada: Pair<String, MethodChannel.Result>? = null
@@ -106,6 +114,14 @@ class MainActivity : FlutterActivity() {
                     orden.argument<Number>("inicio")!!.toLong(),
                 )
                 "llamar" -> pedirLlamada(orden.argument<String>("quien")!!, result)
+                "youtube" -> youtube(orden.argument<String>("busqueda")!!)
+                "musica" -> musica(orden.argument<String>("consulta")!!)
+                "whatsapp" -> whatsapp(
+                    orden.argument<String>("quien")!!,
+                    orden.argument<String>("tipo")!!,
+                    orden.argument<String>("texto"),
+                )
+                "controlar" -> controlar(orden.argument<String>("accion")!!)
                 "ajustes_asistente" -> ajustesAsistente()
                 "activar_escucha" -> activarEscucha(result)
                 "desactivar_escucha" -> desactivarEscucha()
@@ -269,6 +285,90 @@ class MainActivity : FlutterActivity() {
         return "Abriendo ${app.first}."
     }
 
+    // shortcut: abre los resultados; reproducir el primero pide una clave de la API de YouTube.
+    private fun youtube(busqueda: String): String {
+        val url = "https://www.youtube.com/results?search_query=" + Uri.encode(busqueda)
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        return "Busco $busqueda en YouTube."
+    }
+
+    private fun musica(consulta: String): String {
+        try {
+            startActivity(
+                Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+                    .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+                    .putExtra(SearchManager.QUERY, consulta),
+            )
+        } catch (e: ActivityNotFoundException) {
+            return youtube(consulta) // sin app de música, se busca en YouTube
+        }
+        return "Pongo $consulta."
+    }
+
+    // Mensajes: enlace oficial wa.me con el número del contacto. Llamadas: la fila de WhatsApp del
+    // contacto en la agenda; si no está, se abre el chat.
+    private fun whatsapp(quien: String, tipo: String, texto: String?): String {
+        if (!concedido(Manifest.permission.READ_CONTACTS)) {
+            return "Necesito el permiso de contactos para usar WhatsApp."
+        }
+        val posibles = contactos(quien)
+        if (posibles.isEmpty()) return "No encontré a $quien en tus contactos."
+        if (posibles.size > 1) {
+            return "Encontré varios: ${posibles.keys.take(3).joinToString(", ")}. ¿A quién busco?"
+        }
+        val (nombre, telefono) = posibles.entries.first().let { it.key to it.value }
+        if (tipo != "mensaje") {
+            filaWhatsapp(nombre, if (tipo == "llamada") "voip.call" else "video.call")?.let { fila ->
+                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(fila.first, fila.second).setPackage(WHATSAPP))
+                return if (tipo == "llamada") "Llamando a $nombre por WhatsApp." else "Videollamada a $nombre por WhatsApp."
+            }
+        }
+        // shortcut: un número sin código de país se completa con el del idioma del teléfono.
+        val pais = resources.configuration.locales[0].country
+        val digitos = (PhoneNumberUtils.formatNumberToE164(telefono, pais) ?: telefono).filter(Char::isDigit)
+        val enlace = "https://wa.me/$digitos" + (texto?.let { "?text=" + Uri.encode(it) } ?: "")
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlace)).setPackage(WHATSAPP))
+        return when {
+            tipo != "mensaje" -> "Abrí el chat con $nombre; toca el teléfono para llamar."
+            texto != null -> "Mensaje para $nombre listo; toca enviar."
+            else -> "Abro el chat con $nombre."
+        }
+    }
+
+    // La fila que WhatsApp pone en la agenda: abrirla inicia la llamada. Devuelve su dirección y tipo.
+    private fun filaWhatsapp(nombre: String, clase: String): Pair<Uri, String>? {
+        val tipo = FILA_WHATSAPP + clase
+        contentResolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(ContactsContract.Data._ID),
+            "${ContactsContract.Data.MIMETYPE} = ? AND ${ContactsContract.Data.DISPLAY_NAME} = ?",
+            arrayOf(tipo, nombre), null,
+        )?.use { c ->
+            if (c.moveToFirst()) {
+                return ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, c.getLong(0)) to tipo
+            }
+        }
+        return null
+    }
+
+    private fun controlar(accion: String): String {
+        val audio = getSystemService(AudioManager::class.java)
+        val tecla = mapOf(
+            "pausa" to KeyEvent.KEYCODE_MEDIA_PAUSE,
+            "seguir" to KeyEvent.KEYCODE_MEDIA_PLAY,
+            "siguiente" to KeyEvent.KEYCODE_MEDIA_NEXT,
+            "anterior" to KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+        )[accion]
+        if (tecla != null) {
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, tecla))
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, tecla))
+        } else {
+            val sentido = if (accion == "subir_volumen") AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, sentido, AudioManager.FLAG_SHOW_UI)
+        }
+        return "Listo."
+    }
+
     // Se abre el marcador con el número: quien llama es el usuario.
     private fun marcar(numero: String, nombre: String): String {
         startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", numero, null)))
@@ -286,7 +386,8 @@ class MainActivity : FlutterActivity() {
         return null
     }
 
-    private fun llamarContacto(quien: String): String {
+    // Contactos (nombre y número) que coinciden con [quien]; si alguno coincide exacto, solo esos.
+    private fun contactos(quien: String): Map<String, String> {
         val tipo = ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI
         val columnas = arrayOf(
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
@@ -299,8 +400,11 @@ class MainActivity : FlutterActivity() {
                     contactos.putIfAbsent(c.getString(0) ?: continue, c.getString(1) ?: continue)
                 }
             }
-        val exactos = contactos.filterKeys { simple(it) == simple(quien) }
-        val posibles = exactos.ifEmpty { contactos }
+        return contactos.filterKeys { simple(it) == simple(quien) }.ifEmpty { contactos }
+    }
+
+    private fun llamarContacto(quien: String): String {
+        val posibles = contactos(quien)
         return when (posibles.size) {
             0 -> "No encontré a $quien en tus contactos."
             1 -> posibles.entries.first().let { marcar(it.value, it.key) }

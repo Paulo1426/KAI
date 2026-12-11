@@ -31,10 +31,10 @@ Future<Uint8List> pedirVoz(String texto, String voz) async {
   return res.data as Uint8List;
 }
 
-/// Lo que se puede mandar fuera del teléfono: al llamar, la frase trae nombres
-/// de contactos.
+/// Lo que se puede mandar fuera del teléfono: al llamar o escribir por
+/// WhatsApp, la frase trae nombres de contactos.
 String sinContactos(String? accion, String frase) =>
-    accion == 'llamar' ? 'Revisa la pantalla para la llamada.' : frase;
+    accion == 'llamar' || accion == 'whatsapp' ? 'Revisa la pantalla.' : frase;
 
 /// Pregunta a la IA a través del servidor y recuerda los últimos turnos.
 class Cerebro {

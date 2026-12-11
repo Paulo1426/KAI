@@ -2,6 +2,14 @@
 
 const texto = (descripcion: string) => ({ type: "string", description: descripcion });
 const entero = (descripcion: string) => ({ type: "integer", description: descripcion });
+const opcion = (descripcion: string, valores: string[]) => ({
+  type: "string",
+  description: descripcion,
+  enum: valores,
+});
+
+const TIPOS_WHATSAPP = ["mensaje", "llamada", "videollamada"];
+const CONTROLES = ["pausa", "seguir", "siguiente", "anterior", "subir_volumen", "bajar_volumen"];
 
 function herramienta(
   name: string,
@@ -26,6 +34,18 @@ export const HERRAMIENTAS = [
   }),
   herramienta("abrir_app", "Abre una app instalada.", { nombre: texto("Nombre de la app") }),
   herramienta("mapa", "Busca un lugar o dirección en el mapa.", { destino: texto("Lugar") }),
+  herramienta("youtube", "Busca videos en YouTube.", { busqueda: texto("Qué buscar") }),
+  herramienta("musica", "Pone una canción, artista o género en la app de música del teléfono.", {
+    consulta: texto("Canción, artista o género"),
+  }),
+  herramienta("whatsapp", "Escribe, llama o hace videollamada por WhatsApp a un contacto guardado.", {
+    quien: texto("Nombre del contacto tal como lo dijo el usuario"),
+    tipo: opcion("mensaje, llamada o videollamada", TIPOS_WHATSAPP),
+    texto: texto("Mensaje que quiere enviar; solo si tipo es mensaje"),
+  }, ["quien", "tipo"]),
+  herramienta("controlar", "Controla la música o el volumen que suena en el teléfono.", {
+    accion: opcion("Qué hacer", CONTROLES),
+  }),
   herramienta("recordatorio", "Crea un recordatorio en el calendario.", {
     titulo: texto("Qué hay que recordar"),
     fecha_hora: texto("Fecha y hora local, formato 2026-12-31T08:00:00"),
@@ -54,6 +74,15 @@ export function accionValida(nombre: string, a: Record<string, unknown>): boolea
       return esTexto(a.nombre);
     case "mapa":
       return esTexto(a.destino);
+    case "youtube":
+      return esTexto(a.busqueda);
+    case "musica":
+      return esTexto(a.consulta);
+    case "whatsapp":
+      return esTexto(a.quien) && TIPOS_WHATSAPP.includes(a.tipo as string) &&
+        (a.texto === undefined || esTexto(a.texto));
+    case "controlar":
+      return CONTROLES.includes(a.accion as string);
     case "recordatorio":
       return esTexto(a.titulo) && typeof a.fecha_hora === "string" &&
         /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(a.fecha_hora) &&

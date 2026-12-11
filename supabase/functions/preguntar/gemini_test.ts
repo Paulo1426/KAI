@@ -29,6 +29,7 @@ Deno.test("rechaza entradas malas", () => {
 
 Deno.test("arma la petición y lee la respuesta", () => {
   igual(peticion([hola], "hoy").contents, [{ role: "user", parts: [{ text: "hola" }] }]);
+  igual(peticion([hola], "hoy").toolConfig.functionCallingConfig.mode, "VALIDATED");
   const datos = { candidates: [{ content: { parts: [{ text: "no", thought: true }, { text: "Sí. " }] } }] };
   igual(textoDe(datos), "Sí.");
   igual(textoDe({}), "");

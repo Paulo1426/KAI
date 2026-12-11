@@ -28,6 +28,8 @@ export function peticion(mensajes: Mensaje[], ahora: string) {
   ] ?? "";
   return {
     tools: [{ functionDeclarations: HERRAMIENTAS }],
+    // VALIDATED: la IA no puede inventar valores fuera de las listas (antes escribía "suber_volumen").
+    toolConfig: { functionCallingConfig: { mode: "VALIDATED" } },
     system_instruction: {
       parts: [{ text: `${INSTRUCCIONES} Ahora mismo, en la hora local del usuario, es ${dia} ${ahora}; si te preguntan la hora o la fecha, usa esa.` }],
     },

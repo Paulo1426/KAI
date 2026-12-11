@@ -13,6 +13,14 @@ Deno.test("acepta acciones completas y rechaza las malas", () => {
   cierto(accionValida("recordatorio", { titulo: "x", fecha_hora: "2026-12-11T08:00:00" }), "ok");
   cierto(!accionValida("recordatorio", { titulo: "x", fecha_hora: "mañana" }), "fecha mala");
   cierto(!accionValida("llamar", { quien: "" }), "sin nombre");
+  cierto(accionValida("youtube", { busqueda: "recetas" }), "youtube");
+  cierto(!accionValida("musica", {}), "música sin consulta");
+  cierto(accionValida("whatsapp", { quien: "Ana", tipo: "mensaje", texto: "ya voy" }), "whatsapp");
+  cierto(accionValida("whatsapp", { quien: "Ana", tipo: "llamada" }), "llamada sin texto");
+  cierto(!accionValida("whatsapp", { quien: "Ana", tipo: "borrar" }), "tipo desconocido");
+  cierto(!accionValida("whatsapp", { quien: "", tipo: "mensaje" }), "sin contacto");
+  cierto(accionValida("controlar", { accion: "pausa" }), "pausa");
+  cierto(!accionValida("controlar", { accion: "apagar" }), "control desconocido");
   cierto(!accionValida("borrar_todo", {}), "desconocida");
   cierto(HERRAMIENTAS.every((h) => h.parameters.required.length > 0), "sin obligatorios");
 });
