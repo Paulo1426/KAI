@@ -48,6 +48,29 @@ Future<String?> conectarGoogle() async {
 Future<void> desconectarGoogle() async {
   await _iniciar();
   await GoogleSignIn.instance.signOut();
-  if (hayServidor) await Supabase.instance.client.auth.signOut();
+  if (hayServidor) {
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } on AuthException catch (e) {
+      debugPrint('Cerrar sesión: $e'); // la sesión local ya se limpió
+    }
+  }
   await (await SharedPreferences.getInstance()).remove(_claveCorreo);
+}
+
+/// Borra la cuenta de KAI y sus datos del servidor, quita el acceso de KAI a la
+/// cuenta de Google y cierra la sesión.
+Future<void> borrarCuenta() async {
+  if (hayServidor) {
+    await Supabase.instance.client.functions
+        .invoke('borrar_cuenta')
+        .timeout(const Duration(seconds: 15));
+  }
+  await _iniciar();
+  try {
+    await GoogleSignIn.instance.disconnect();
+  } on GoogleSignInException catch (e) {
+    debugPrint('Quitar acceso: $e'); // la cuenta de KAI ya está borrada
+  }
+  await desconectarGoogle();
 }

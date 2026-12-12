@@ -162,15 +162,21 @@ Antes de publicar, guarda en un lugar seguro estas tres cosas. No están en GitH
 |---|---|---|
 | `android/app/kai-release.jks` | Firma el APK. | No se puede actualizar la app instalada. |
 | `android/key.properties` | Contraseña de la firma. | Lo mismo. |
-| `build/symbols/` | Traduce los errores del código ofuscado. `flutter clean` la borra. | No se pueden leer los errores de esa versión. |
+| `build/symbols/` (una carpeta por versión) | Traduce los errores del código ofuscado. `flutter clean` la borra. | No se pueden leer los errores de esa versión. |
 
 Con la firma en su sitio:
 
 ```
-flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols --dart-define-from-file=env.json
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols/1.0.1 --dart-define-from-file=env.json
 ```
 
-El código sale ofuscado; los errores se leen con `flutter symbolize`.
+Para Play Store se sube un App Bundle (`build/app/outputs/bundle/release/app-release.aab`):
+
+```
+flutter build appbundle --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols/1.0.1 --dart-define-from-file=env.json
+```
+
+Cambia el número de la carpeta de símbolos en cada versión. El código sale ofuscado; los errores se leen con `flutter symbolize`.
 
 A la versión `apk-latest` de GitHub se suben `app-arm64-v8a-release.apk` como
 `kai_v_1.0.0.apk` y `app-armeabi-v7a-release.apk` como `kai_v_1.0.0_32bits.apk`.

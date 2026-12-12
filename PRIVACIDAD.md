@@ -13,7 +13,7 @@ borrarlos. El código es abierto: <https://github.com/Paulo1426/KAI>.
 | **El texto de lo que dices** y los últimos mensajes de la conversación | Responder. Viaja al servidor de KAI y de ahí a Gemini, de Google. El servidor no lo guarda. | Sí |
 | **Las respuestas de KAI** (hasta 600 caracteres) | Decirlas con una voz natural, con Gemini. Google no las guarda. Si falla, se dicen con la voz del teléfono. | Sí |
 | **Tu cuenta de Google** (correo, nombre y un identificador) | Saber quién eres y poner un límite diario de preguntas por persona. Solo se pide quién eres, nada más de tu cuenta. | Se guarda en el servidor |
-| **Contador de uso** (identificador y número de preguntas del día) | Evitar abusos. | Se guarda en el servidor |
+| **Contador de uso** (un identificador derivado de tu cuenta y el número de preguntas del día) | Evitar abusos. Solo se guarda el día en curso; los anteriores se borran solos. | Se guarda en el servidor |
 | **Contactos** | Buscar el número de «Ana» cuando dices «llama a Ana». Se lee en el teléfono; los nombres y números no se envían. | No |
 | **Calendario** | Decirte qué tienes agendado. Se lee en el teléfono; los títulos no se envían. | No |
 | **Micrófono en segundo plano** | Solo si activas «Esperar oye KAI»; se avisa con una notificación fija. | No |
@@ -30,14 +30,17 @@ KAI no usa publicidad, no vende datos y no rastrea tu ubicación.
 
 ## Cuánto tiempo se guardan
 
-La cuenta y el contador se guardan mientras uses KAI. Lo que dices no se guarda en el servidor.
+La cuenta se guarda mientras la uses. El contador de uso, solo el día en curso. Lo que dices no se guarda en el servidor.
 
 ## Cómo borrar tus datos
 
-En KAI, abre el icono de cuenta y pulsa **Desconectar** para cerrar sesión. Para borrar tu cuenta
-y tus datos del servidor, abre un aviso en <https://github.com/Paulo1426/KAI/issues> con el
-título «Borrar mi cuenta» y el correo de tu cuenta de Google. Si desinstalas la app, se borran
-los datos del teléfono.
+- **Desde la app:** abre el icono de cuenta y pulsa **Borrar mi cuenta**. Se borra tu cuenta del
+  servidor y KAI deja de tener acceso a tu cuenta de Google. Si solo quieres cerrar sesión, pulsa
+  **Desconectar**.
+- **Sin la app:** abre un aviso en <https://github.com/Paulo1426/KAI/issues> con el título «Borrar mi
+  cuenta» y el correo de tu cuenta de Google.
+
+Si desinstalas la app, se borran los datos del teléfono.
 
 ## Menores
 

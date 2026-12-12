@@ -76,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _cuenta() async {
     final correo = await cuentaGoogle();
     if (!mounted) return;
-    final cambiar = await showDialog<bool>(
+    final accion = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Cuenta de Google'),
@@ -90,17 +90,26 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => Navigator.pop(c),
             child: const Text('Cerrar'),
           ),
+          if (correo != null)
+            TextButton(
+              onPressed: () => Navigator.pop(c, 'borrar'),
+              child: const Text('Borrar mi cuenta'),
+            ),
           FilledButton(
-            onPressed: () => Navigator.pop(c, true),
+            onPressed: () => Navigator.pop(c, 'cambiar'),
             child: Text(correo == null ? 'Conectar con Google' : 'Desconectar'),
           ),
         ],
       ),
     );
-    if (cambiar != true) return;
+    if (accion == null || !mounted) return;
+    if (accion == 'borrar' && !await _confirmarBorrado()) return;
     String? aviso;
     try {
-      if (correo != null) {
+      if (accion == 'borrar') {
+        await borrarCuenta();
+        aviso = 'Tu cuenta y tus datos se borraron.';
+      } else if (correo != null) {
         await desconectarGoogle();
       } else if (await conectarGoogle() == null) {
         aviso = 'No se conectó la cuenta.';
@@ -117,6 +126,28 @@ class _HomeScreenState extends State<HomeScreen> {
       ).showSnackBar(SnackBar(content: Text(aviso)));
     }
   }
+
+  Future<bool> _confirmarBorrado() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('¿Borrar tu cuenta?'),
+          content: const Text(
+            'Se borran tu cuenta de KAI y tus datos del servidor. No se puede deshacer.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Borrar'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   Future<void> _elegirComoAsistente() async {
     _mostrar(await ejecutarAccion('ajustes_asistente', {}));
