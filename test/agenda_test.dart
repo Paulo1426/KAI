@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kai/services/google.dart';
+import 'package:kai/services/acciones.dart';
 
 void main() {
   final hoy = DateTime(2026, 12, 11, 9);
+  int ms(int h, [int m = 0]) =>
+      DateTime(2026, 12, 11, h, m).millisecondsSinceEpoch;
 
   test('la agenda vacía lo dice', () {
     expect(frasesAgenda([], hoy, ahora: hoy), 'Hoy no tienes eventos.');
@@ -13,29 +15,16 @@ void main() {
   });
 
   test('la agenda dice cuántos hay, la hora y los de todo el día', () {
-    final frase = frasesAgenda(
-      [
-        {
-          'summary': 'Dentista',
-          'start': {
-            'dateTime': DateTime(2026, 12, 11, 17, 30).toIso8601String(),
-          },
-        },
-        {
-          'summary': 'Cumpleaños',
-          'start': {'date': '2026-12-11'},
-        },
-        {
-          'start': {
-            'dateTime': DateTime(2026, 12, 11, 8).toUtc().toIso8601String(),
-          },
-        },
-      ],
-      hoy,
-      ahora: hoy,
-    );
     expect(
-      frase,
+      frasesAgenda(
+        [
+          {'titulo': 'Dentista', 'inicio': ms(17, 30), 'todo_el_dia': false},
+          {'titulo': 'Cumpleaños', 'inicio': ms(0), 'todo_el_dia': true},
+          {'titulo': null, 'inicio': ms(8), 'todo_el_dia': false},
+        ],
+        hoy,
+        ahora: hoy,
+      ),
       'Hoy tienes 3 eventos: Dentista a las 5:30; Cumpleaños, todo el día; '
       'Sin título a las 8.',
     );
@@ -45,10 +34,7 @@ void main() {
     expect(
       frasesAgenda(
         [
-          {
-            'summary': 'Gym',
-            'start': {'date': '2026-12-11'},
-          },
+          {'titulo': 'Gym', 'inicio': ms(0), 'todo_el_dia': true},
         ],
         hoy,
         ahora: hoy,

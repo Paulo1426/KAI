@@ -1,40 +1,78 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
+import 'dart:convert';
 
-import 'google.dart';
+import 'package:flutter/services.dart';
 
 const _canal = MethodChannel('kai/acciones');
 
 /// Ejecuta en el teléfono lo que pidió la IA y devuelve la frase para decir.
 Future<String> ejecutarAccion(String nombre, Map args) async {
   final datos = Map<String, Object?>.from(args);
-  if (nombre == 'recordatorio') {
-    datos['inicio'] = DateTime.parse(
-      datos['fecha_hora'] as String,
-    ).millisecondsSinceEpoch;
-  }
   try {
-    if (nombre == 'agenda') {
-      return await agendaGoogle(DateTime.parse(datos['fecha'] as String));
+    if (nombre == 'recordatorio') {
+      final inicio = DateTime.parse(datos['fecha_hora'] as String);
+      datos['inicio'] = inicio.millisecondsSinceEpoch;
+      datos['fin'] = inicio
+          .add(
+            Duration(minutes: (datos['duracion_min'] as num?)?.toInt() ?? 60),
+          )
+          .millisecondsSinceEpoch;
     }
-    if (nombre == 'evento') {
-      return await crearEvento(
-        datos['titulo'] as String,
-        DateTime.parse(datos['fecha_hora'] as String),
-        (datos['duracion_min'] as num?)?.toInt() ?? 60,
-      );
+    if (nombre == 'agenda') {
+      return await _agenda(DateTime.parse(datos['fecha'] as String));
     }
     return await _canal.invokeMethod<String>(nombre, datos) ?? 'Listo.';
   } on MissingPluginException {
     return 'Eso todavía solo funciona en Android.';
   } on PlatformException {
     return 'No pude hacerlo en este teléfono.';
-  } on StateError {
-    return 'Google todavía no está configurado en esta versión de KAI.';
-  } catch (e) {
-    debugPrint('Error en $nombre: $e');
-    return 'No pude conectar con Google. Inténtalo otra vez.';
   }
+}
+
+/// Lo que hay en el calendario del teléfono el [dia], dicho en voz alta.
+Future<String> _agenda(DateTime dia) async {
+  final r =
+      jsonDecode(
+            await _canal.invokeMethod<String>('agenda', {
+                  'anio': dia.year,
+                  'mes': dia.month,
+                  'dia': dia.day,
+                }) ??
+                '{"items":[]}',
+          )
+          as Map;
+  return r['error'] as String? ?? frasesAgenda(r['items'] as List, dia);
+}
+
+/// La frase de la agenda: "Hoy tienes 2 eventos: Dentista a las 5; ..." Trae lo
+/// que el usuario escribió en su calendario; solo se queda en la pantalla.
+String frasesAgenda(List items, DateTime dia, {DateTime? ahora}) {
+  final hoy = ahora ?? DateTime.now();
+  final cuando = DateTime(
+    dia.year,
+    dia.month,
+    dia.day,
+  ).difference(DateTime(hoy.year, hoy.month, hoy.day)).inDays;
+  final nombre = switch (cuando) {
+    0 => 'Hoy',
+    1 => 'Mañana',
+    _ => 'Ese día',
+  };
+  if (items.isEmpty) return '$nombre no tienes eventos.';
+  final partes = [
+    for (final e in items.cast<Map>())
+      () {
+        final titulo = (e['titulo'] as String?)?.trim();
+        final nombreEvento = titulo == null || titulo.isEmpty
+            ? 'Sin título'
+            : titulo;
+        if (e['todo_el_dia'] == true) return '$nombreEvento, todo el día';
+        final t = DateTime.fromMillisecondsSinceEpoch(e['inicio'] as int);
+        return '$nombreEvento a las ${t.hour % 12 == 0 ? 12 : t.hour % 12}'
+            '${t.minute == 0 ? '' : ':${t.minute.toString().padLeft(2, '0')}'}';
+      }(),
+  ];
+  return '$nombre tienes ${items.length} '
+      '${items.length == 1 ? 'evento' : 'eventos'}: ${partes.join('; ')}.';
 }
 
 /// Llama a [alInvocar] cuando abren KAI como asistente del teléfono, también

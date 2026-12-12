@@ -61,18 +61,14 @@ export const HERRAMIENTAS = [
     cual: opcion("Qué ajustes abrir", AJUSTES),
   }),
   herramienta("bateria", "Dice cuánta batería le queda al teléfono.", {}),
-  herramienta("recordatorio", "Crea un recordatorio en el calendario.", {
-    titulo: texto("Qué hay que recordar"),
-    fecha_hora: texto("Fecha y hora local, formato 2026-12-31T08:00:00"),
-  }),
-  herramienta("agenda", "Dice qué eventos tiene el usuario en su Google Calendar un día.", {
-    fecha: texto("Día a consultar, formato 2026-12-31"),
-  }),
-  herramienta("evento", "Crea un evento (cita, reunión) en el Google Calendar del usuario. Para recordatorios simples usa recordatorio.", {
-    titulo: texto("Nombre del evento"),
+  herramienta("recordatorio", "Prepara un evento o recordatorio en el calendario del teléfono (el usuario toca guardar). Sirve para citas, reuniones y avisos.", {
+    titulo: texto("Qué hay que recordar o nombre del evento"),
     fecha_hora: texto("Fecha y hora local de inicio, formato 2026-12-31T08:00:00"),
     duracion_min: { type: "number", description: "Duración en minutos; 60 si no la dijo" },
   }, ["titulo", "fecha_hora"]),
+  herramienta("agenda", "Dice qué eventos tiene el usuario en el calendario del teléfono un día.", {
+    fecha: texto("Día a consultar, formato 2026-12-31"),
+  }),
   herramienta("clima", "Consulta el clima de una ciudad.", {
     ciudad: texto("Ciudad. Si el usuario no la dijo ni se sabe por la conversación, pregúntala."),
     manana: { type: "boolean", description: "true si pregunta por mañana" },
@@ -117,16 +113,12 @@ export function accionValida(nombre: string, a: Record<string, unknown>): boolea
     case "recordatorio":
       return esTexto(a.titulo) && typeof a.fecha_hora === "string" &&
         /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(a.fecha_hora) &&
-        !Number.isNaN(Date.parse(a.fecha_hora));
-    case "agenda":
-      return typeof a.fecha === "string" && /^\d{4}-\d\d-\d\d$/.test(a.fecha) &&
-        !Number.isNaN(Date.parse(a.fecha));
-    case "evento":
-      return esTexto(a.titulo) && typeof a.fecha_hora === "string" &&
-        /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(a.fecha_hora) &&
         !Number.isNaN(Date.parse(a.fecha_hora)) &&
         (a.duracion_min === undefined ||
           (typeof a.duracion_min === "number" && a.duracion_min >= 5 && a.duracion_min <= 1440));
+    case "agenda":
+      return typeof a.fecha === "string" && /^\d{4}-\d\d-\d\d$/.test(a.fecha) &&
+        !Number.isNaN(Date.parse(a.fecha));
     case "clima":
       return esTexto(a.ciudad);
     default:

@@ -258,6 +258,12 @@ class _BienvenidaScreenState extends State<BienvenidaScreen> {
                 ),
                 _permiso(
                   context,
+                  Icons.event_outlined,
+                  'Calendario',
+                  'Para decirte qué tienes agendado.',
+                ),
+                _permiso(
+                  context,
                   Icons.notifications_none,
                   'Notificaciones',
                   'Para avisarte cuando espero «oye KAI».',

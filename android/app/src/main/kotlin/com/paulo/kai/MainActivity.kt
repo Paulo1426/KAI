@@ -28,10 +28,14 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.text.Normalizer
+import java.time.LocalDate
+import org.json.JSONArray
+import org.json.JSONObject
 
 private const val PERMISO_CONTACTOS = 71
 private const val PERMISO_ESCUCHA = 72
 private const val PERMISO_INICIAL = 73
+private const val PERMISO_CALENDARIO = 74
 private const val WHATSAPP = "com.whatsapp"
 private const val FILA_WHATSAPP = "vnd.android.cursor.item/vnd.com.whatsapp."
 
@@ -115,7 +119,9 @@ class MainActivity : FlutterActivity() {
                 "recordatorio" -> recordatorio(
                     orden.argument<String>("titulo")!!,
                     orden.argument<Number>("inicio")!!.toLong(),
+                    orden.argument<Number>("fin")!!.toLong(),
                 )
+                "agenda" -> agenda(orden.argument<Int>("anio")!!, orden.argument<Int>("mes")!!, orden.argument<Int>("dia")!!)
                 "llamar" -> pedirLlamada(orden.argument<String>("quien")!!, result)
                 "youtube" -> youtube(orden.argument<String>("busqueda")!!)
                 "musica" -> musica(orden.argument<String>("consulta")!!)
@@ -195,6 +201,7 @@ class MainActivity : FlutterActivity() {
         val faltan = buildList {
             add(Manifest.permission.RECORD_AUDIO)
             add(Manifest.permission.READ_CONTACTS)
+            add(Manifest.permission.READ_CALENDAR)
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         }.filterNot(::concedido)
         if (faltan.isEmpty() || inicio != null) return result.success(null)
@@ -265,13 +272,40 @@ class MainActivity : FlutterActivity() {
     }
 
     // shortcut: abre el calendario con el evento listo; avisos propios si se quiere guardar solo.
-    private fun recordatorio(titulo: String, inicio: Long): String {
+    private fun recordatorio(titulo: String, inicio: Long, fin: Long): String {
         startActivity(
             Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
                 .putExtra(CalendarContract.Events.TITLE, titulo)
-                .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, inicio),
+                .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, inicio)
+                .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, fin),
         )
-        return "Revisa el recordatorio y toca guardar."
+        return "Revisa el evento y toca guardar."
+    }
+
+    // Los eventos de un día de todos los calendarios del teléfono (también el de Google).
+    private fun agenda(anio: Int, mes: Int, dia: Int): String {
+        if (!concedido(Manifest.permission.READ_CALENDAR)) {
+            requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), PERMISO_CALENDARIO)
+            return JSONObject().put("error", "Acepta el permiso del calendario y vuelve a preguntarme.").toString()
+        }
+        // Por día juliano, para que los eventos de todo el día caigan en su día.
+        val juliano = LocalDate.of(anio, mes, dia).toEpochDay() + 2_440_588L
+        val uri = CalendarContract.Instances.CONTENT_BY_DAY_URI.buildUpon()
+            .also { ContentUris.appendId(it, juliano); ContentUris.appendId(it, juliano) }.build()
+        val items = JSONArray()
+        contentResolver.query(
+            uri,
+            arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY),
+            null, null, "${CalendarContract.Instances.BEGIN} ASC",
+        )?.use { c ->
+            while (c.moveToNext() && items.length() < 10) {
+                items.put(
+                    JSONObject().put("titulo", c.getString(0)).put("inicio", c.getLong(1))
+                        .put("todo_el_dia", c.getInt(2) == 1),
+                )
+            }
+        }
+        return JSONObject().put("items", items).toString()
     }
 
     private fun simple(texto: String) =

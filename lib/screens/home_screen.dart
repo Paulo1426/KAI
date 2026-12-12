@@ -82,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Cuenta de Google'),
         content: Text(
           correo == null
-              ? 'Conéctala para conversar con KAI y para que vea y cree eventos en tu calendario.'
+              ? 'Conéctala para conversar con KAI. Solo uso tu correo para saber quién eres.'
               : 'Conectada como $correo. Sin cuenta, KAI no puede conversar.',
         ),
         actions: [
@@ -345,8 +345,8 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             onPressed: _cuenta,
             color: Colors.black,
-            tooltip: 'Cuenta de Google y calendario',
-            icon: const Icon(Icons.event),
+            tooltip: 'Cuenta de Google',
+            icon: const Icon(Icons.account_circle_outlined),
           ),
           IconButton(
             onPressed: _elegirComoAsistente,

@@ -63,7 +63,8 @@ Consulta también las [últimas versiones de KAI](https://github.com/Paulo1426/K
 | 🔦 Linterna | «Enciende la linterna» | La enciende o la apaga. |
 | ⚙️ Ajustes | «Abre los ajustes del Wi-Fi» | Abre esa pantalla de ajustes. |
 | 🔋 Batería | «¿Cuánta batería me queda?» | Te dice el nivel y si está cargando. |
-| 📅 Recordatorios | «Recuérdame pagar el viernes» | Prepara el evento en el calendario. |
+| 📅 Recordatorios | «Recuérdame pagar el viernes» | Prepara el evento en el calendario; tú tocas guardar. |
+| 🗓️ Agenda | «¿Qué tengo mañana?» | Lee tu calendario del teléfono. |
 | 🌦️ Clima | «¿Va a llover mañana en Cali?» | Consulta el pronóstico. |
 
 ---
@@ -98,7 +99,8 @@ Consulta también las [últimas versiones de KAI](https://github.com/Paulo1426/K
 
 Para responder, el texto de lo que dices se envía al servidor de KAI y a Gemini, de Google;
 con el plan gratuito, Google puede usar ese contenido. Tu agenda de contactos no sale del
-teléfono. El reconocimiento de voz tras tocar el micrófono lo hace el servicio de tu teléfono.
+teléfono, y tu calendario tampoco. El reconocimiento de voz tras tocar el micrófono lo hace el servicio de tu teléfono.
+Más detalle en la [política de privacidad](PRIVACIDAD.md).
 
 ---
 
@@ -139,18 +141,17 @@ el modelo de voz en español (39 MB, Apache 2.0).
 El modelo de las voces es `gemini-3.8-flash-lite-tts` (se cambia con el secreto
 `GEMINI_TTS_MODEL`).
 
-### Cuenta de Google y calendario
+### Inicio de sesión con Google
 
-Sin esto KAI funciona igual, salvo el calendario (el botón de la cabecera avisa que falta configurar Google).
+KAI usa tu cuenta de Google solo para saber quién eres (límite diario por persona). No pide permisos de tus datos, así que no necesita la verificación de Google.
 
-1. En [Google Cloud](https://console.cloud.google.com) crea un proyecto y activa **Google Calendar API**.
-2. En Google Auth Platform: *Acceso a los datos* > agrega el permiso `https://www.googleapis.com/auth/calendar.events`; *Público* > déjala en **Pruebas** y agrega los correos que van a probarla.
-3. En *Clientes* crea un cliente **Android** por cada firma (paquete `com.paulo.kai` y la huella SHA-1 de `kai-release.jks`; otra para la de depuración) y uno de tipo **Aplicación web**.
-4. Pon el ID del cliente web (`…apps.googleusercontent.com`) en `env.json` como `GOOGLE_SERVER_CLIENT_ID`. No es secreto, pero cada fork usa el suyo.
+1. En [Google Cloud](https://console.cloud.google.com) crea un proyecto y, en Google Auth Platform, configura la pantalla de consentimiento como **Externo** con el nombre KAI y la política de privacidad (`PRIVACIDAD.md`). No agregues permisos extra y pulsa **Publicar la app**.
+2. En *Clientes* crea un cliente **Android** por cada firma (paquete `com.paulo.kai` y la huella SHA-1 de `kai-release.jks`; otra para la de depuración) y uno de tipo **Aplicación web**.
+3. Pon el ID del cliente web (`…apps.googleusercontent.com`) en `env.json` como `GOOGLE_SERVER_CLIENT_ID`. No es secreto, pero cada fork usa el suyo.
 
 Huella de una firma: `keytool -J-Duser.language=en -list -v -keystore android/app/kai-release.jks -alias kai`.
 
-Mientras esté en *Pruebas*, solo entran los correos añadidos. Abrirla a cualquiera exige verificación de Google (el permiso del calendario es sensible).
+El calendario no usa Google: KAI lee el del teléfono (ya sincronizado con tu cuenta).
 
 ### Publicar una versión
 
