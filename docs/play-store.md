@@ -1,6 +1,6 @@
 # Publicar KAI en Play Store
 
-Todo lo que hay que pegar o subir en Play Console. Los textos de las respuestas están
+Todo lo que hay que pegar o subir en Play Console. Las imágenes están en `docs/play/`. Los textos de las respuestas están
 escritos con lo que hace el código hoy; revísalos antes de enviarlos.
 
 ## Archivos
@@ -10,8 +10,8 @@ escritos con lo que hace el código hoy; revísalos antes de enviarlos.
 | App Bundle | `build/app/outputs/bundle/release/app-release.aab` (se genera, no está en git) |
 | Icono 512×512 | `docs/play/icono-512.png` |
 | Política de privacidad | <https://github.com/Paulo1426/KAI/blob/main/PRIVACIDAD.md> |
-| Capturas | 2 a 8, entre 320 y 3840 px, ninguna cara más del doble que la otra (un teléfono de 1080×2400 hay que recortarlo a 1080×2160). Las del README (`docs/capturas`) son pequeñas: toma otras en el móvil. |
-| Gráfico de función | 1024×500 (falta hacerlo) |
+| Capturas del teléfono | `docs/play/captura-1-inicio.png`, `captura-2-escuchando.png`, `captura-3-oye.png` y `captura-4-bienvenida.png` (1080×1920) |
+| Gráfico de función | `docs/play/grafico-1024x500.png` (1024×500) |
 
 ## Ficha de la tienda
 
