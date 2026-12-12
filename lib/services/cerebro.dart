@@ -2,16 +2,24 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'acciones.dart';
+import 'google.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseKey = String.fromEnvironment('SUPABASE_KEY');
 const hayServidor = supabaseUrl != '' && supabaseKey != '';
 
-/// El cliente del servidor, con una sesión anónima si no había ninguna.
-Future<SupabaseClient> _conSesion() async {
+/// No hay una cuenta de Google con la que hablar con el servidor.
+class SinCuenta implements Exception {
+  const SinCuenta();
+}
+
+/// El cliente del servidor con la sesión de Google. Si [pedir], abre el inicio
+/// de sesión cuando falta; si no, avisa con [SinCuenta] sin molestar al usuario.
+Future<SupabaseClient> _conSesion({bool pedir = false}) async {
   final supabase = Supabase.instance.client;
-  if (supabase.auth.currentSession == null) {
-    await supabase.auth.signInAnonymously();
+  final usuario = supabase.auth.currentUser;
+  if (usuario == null || usuario.isAnonymous) {
+    if (!pedir || await conectarGoogle() == null) throw const SinCuenta();
   }
   return supabase;
 }
@@ -65,7 +73,7 @@ class Cerebro {
       },
     ];
     try {
-      final res = await (await _conSesion()).functions
+      final res = await (await _conSesion(pedir: true)).functions
           .invoke(
             'preguntar',
             body: {
@@ -88,6 +96,15 @@ class Cerebro {
           ? mensajes.sublist(mensajes.length - 6)
           : mensajes;
       return (texto: respuesta, enVoz: recordado);
+    } on SinCuenta {
+      return _ambos('Para conversar conmigo inicia sesión con Google.');
+    } on StateError {
+      return _ambos(
+        'Google todavía no está configurado en esta versión de KAI.',
+      );
+    } on AuthException catch (e) {
+      debugPrint('Inicio de sesión: $e');
+      return _ambos('No pude iniciar sesión con Google. Inténtalo otra vez.');
     } on FunctionException catch (e) {
       debugPrint('Error del servidor: $e');
       return _ambos(

@@ -82,8 +82,8 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Cuenta de Google'),
         content: Text(
           correo == null
-              ? 'Conéctala para que KAI vea y cree eventos en tu calendario.'
-              : 'Conectada como $correo.',
+              ? 'Conéctala para conversar con KAI y para que vea y cree eventos en tu calendario.'
+              : 'Conectada como $correo. Sin cuenta, KAI no puede conversar.',
         ),
         actions: [
           TextButton(

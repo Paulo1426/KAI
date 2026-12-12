@@ -420,7 +420,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun pedirLlamada(quien: String, result: MethodChannel.Result): String? {
-        if (quien.matches(Regex("[+*#\\d\\s()-]{3,}"))) return marcar(quien, quien)
+        if (quien.matches(Regex("[+\\d\\s()-]{3,}"))) return marcar(quien, quien)
         if (checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
             return llamarContacto(quien)
         }

@@ -1,4 +1,4 @@
 project_id = "kai"
 
 [auth]
-enable_anonymous_sign_ins = true
+enable_anonymous_sign_ins = false

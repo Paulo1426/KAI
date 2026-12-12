@@ -11,8 +11,10 @@ const error = (estado: number, mensaje: string) =>
   Response.json({ error: mensaje }, { status: estado });
 
 export default {
-  // auth: "user" exige una sesión válida (también las anónimas).
+  // auth: "user" exige una sesión válida; abajo se descartan las anónimas.
   fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
+    // Las cuentas anónimas se crean gratis: no valen para gastar la cuota de todos.
+    if (ctx.jwtClaims?.is_anonymous) return error(403, "inicia sesión con Google");
     const datos = validar(await req.json().catch(() => null));
     if (!datos) return error(400, "petición no válida");
 

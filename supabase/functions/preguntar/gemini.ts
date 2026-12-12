@@ -12,7 +12,8 @@ const INSTRUCCIONES =
 /** Valida lo que manda la app. Devuelve null si no es aceptable. */
 export function validar(cuerpo: unknown): { mensajes: Mensaje[]; ahora: string } | null {
   const { mensajes, ahora } = (cuerpo ?? {}) as Record<string, unknown>;
-  if (typeof ahora !== "string" || ahora.length > 60) return null;
+  // Va dentro de las instrucciones de la IA: solo se acepta una fecha y hora.
+  if (typeof ahora !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(ahora)) return null;
   if (!Array.isArray(mensajes) || mensajes.length < 1 || mensajes.length > 10) return null;
   const validos = mensajes.every((m) =>
     (m?.rol === "user" || m?.rol === "model") &&

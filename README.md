@@ -123,7 +123,7 @@ el modelo de voz en español (39 MB, Apache 2.0).
 
 ### Servidor (Supabase)
 
-1. Crea un proyecto y activa Authentication > Sign In / Providers > Anonymous sign-ins.
+1. Crea un proyecto. En Authentication > Sign In / Providers activa **Google** (en *Client IDs* el ID del cliente web de la sección de abajo) y deja *Anonymous sign-ins* apagado: la cuota diaria es por cuenta de Google.
 2. En Edge Functions > Secrets agrega `GEMINI_API_KEY`.
 3. Publica la base de datos y las funciones:
 
@@ -138,6 +138,19 @@ el modelo de voz en español (39 MB, Apache 2.0).
 
 El modelo de las voces es `gemini-3.8-flash-lite-tts` (se cambia con el secreto
 `GEMINI_TTS_MODEL`).
+
+### Cuenta de Google y calendario
+
+Sin esto KAI funciona igual, salvo el calendario (el botón de la cabecera avisa que falta configurar Google).
+
+1. En [Google Cloud](https://console.cloud.google.com) crea un proyecto y activa **Google Calendar API**.
+2. En Google Auth Platform: *Acceso a los datos* > agrega el permiso `https://www.googleapis.com/auth/calendar.events`; *Público* > déjala en **Pruebas** y agrega los correos que van a probarla.
+3. En *Clientes* crea un cliente **Android** por cada firma (paquete `com.paulo.kai` y la huella SHA-1 de `kai-release.jks`; otra para la de depuración) y uno de tipo **Aplicación web**.
+4. Pon el ID del cliente web (`…apps.googleusercontent.com`) en `env.json` como `GOOGLE_SERVER_CLIENT_ID`. No es secreto, pero cada fork usa el suyo.
+
+Huella de una firma: `keytool -J-Duser.language=en -list -v -keystore android/app/kai-release.jks -alias kai`.
+
+Mientras esté en *Pruebas*, solo entran los correos añadidos. Abrirla a cualquiera exige verificación de Google (el permiso del calendario es sensible).
 
 ### Publicar una versión
 

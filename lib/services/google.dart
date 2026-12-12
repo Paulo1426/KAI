@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'cerebro.dart' show hayServidor;
 
 /// El ID de cliente "web" de Google Cloud; Android lo exige para iniciar sesión.
 const _clienteWeb = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
@@ -20,8 +23,9 @@ Future<void> _iniciar() => _iniciado ??= GoogleSignIn.instance.initialize(
 Future<String?> cuentaGoogle() async =>
     (await SharedPreferences.getInstance()).getString(_claveCorreo);
 
-/// Abre el inicio de sesión de Google y pide permiso para el calendario.
-/// Devuelve el correo, o null si el usuario no terminó.
+/// Abre el inicio de sesión de Google, pide permiso para el calendario y entra
+/// con esa misma cuenta al servidor. Devuelve el correo, o null si el usuario
+/// no terminó.
 Future<String?> conectarGoogle() async {
   if (_clienteWeb.isEmpty) throw StateError('Falta GOOGLE_SERVER_CLIENT_ID.');
   await _iniciar();
@@ -29,7 +33,18 @@ Future<String?> conectarGoogle() async {
     final cuenta = await GoogleSignIn.instance.authenticate(
       scopeHint: [_alcance],
     );
-    await cuenta.authorizationClient.authorizeScopes([_alcance]);
+    final permiso = await cuenta.authorizationClient.authorizeScopes([
+      _alcance,
+    ]);
+    final idToken = cuenta.authentication.idToken;
+    if (hayServidor) {
+      if (idToken == null) return null;
+      await Supabase.instance.client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+        accessToken: permiso.accessToken,
+      );
+    }
     await (await SharedPreferences.getInstance()).setString(
       _claveCorreo,
       cuenta.email,
@@ -44,6 +59,7 @@ Future<String?> conectarGoogle() async {
 Future<void> desconectarGoogle() async {
   await _iniciar();
   await GoogleSignIn.instance.signOut();
+  if (hayServidor) await Supabase.instance.client.auth.signOut();
   await (await SharedPreferences.getInstance()).remove(_claveCorreo);
 }
 
