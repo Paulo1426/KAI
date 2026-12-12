@@ -16,6 +16,9 @@ button:focus-visible { outline: 3px solid #ff5f1f; outline-offset: 2px; }
 button:disabled { opacity: .5; cursor: default; }
 button.boton { border: 0; }
 button.enlace { background: none; border: 0; padding: 13px 16px; text-decoration: underline; }
+.hecho { text-align: center; padding-top: 24px; }
+.hecho .marca { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; background: #1e1e1e; color: #fff; }
+.hecho h2 { font-size: 28px; margin: 14px 0 6px; outline: none; }
 .placa { background: #f4f4f4; border-radius: 24px; padding: 4px 24px 20px; margin-top: 28px; }
 .placa h2 { margin-top: 20px; }
 .capturas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }

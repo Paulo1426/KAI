@@ -19,12 +19,19 @@
 </ul>
 
 <div class="placa">
+  <div id="pasos">
   <h2>Entra con la cuenta que quieres borrar</h2>
   <div id="entrar"></div>
   <div id="confirmar" hidden>
     <p>Vas a borrar la cuenta de KAI de <strong id="correo"></strong>.</p>
     <button class="boton" id="borrar" type="button">Borrar mi cuenta</button>
     <button class="enlace" id="cancelar" type="button">Cancelar</button>
+  </div>
+  </div>
+  <div id="hecho" class="hecho" hidden>
+    <span class="marca" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span>
+    <h2 id="titulo-hecho" tabindex="-1">Cuenta borrada</h2>
+    <p id="detalle"></p>
   </div>
   <p id="aviso" role="status"></p>
   <noscript><p>Esta página necesita JavaScript.</p></noscript>
@@ -81,8 +88,11 @@ $('borrar').onclick = async () => {
     const sesion = await pedir('/auth/v1/token?grant_type=id_token', {}, { provider: 'google', id_token: credencial });
     await pedir('/functions/v1/borrar_cuenta', { Authorization: 'Bearer ' + sesion.access_token });
     google.accounts.id.revoke(correo, () => {});
-    $('confirmar').hidden = true;
-    $('aviso').textContent = 'Listo: KAI ya no tiene ninguna cuenta de ' + correo + '.';
+    $('aviso').textContent = '';
+    $('pasos').hidden = true;
+    $('detalle').textContent = 'KAI ya no tiene ninguna cuenta de ' + correo + '. Puedes cerrar esta página.';
+    $('hecho').hidden = false;
+    $('titulo-hecho').focus(); // lleva la vista y el lector de pantalla al aviso
   } catch (error) {
     console.error(error);
     $('aviso').textContent = 'No se pudo borrar la cuenta. Recarga la página e inténtalo otra vez.';
