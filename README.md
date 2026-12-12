@@ -19,13 +19,13 @@ KAI todavía no está publicado en las tiendas oficiales. Mientras tanto, puedes
 e instalar la última versión directamente desde GitHub.
 
 <p align="center">
-  <a href="https://github.com/Paulo1426/KAI/releases/download/apk-latest/kai_v_1.0.1.apk">
+  <a href="https://github.com/Paulo1426/KAI/releases/download/apk-latest/kai_v_1.0.2.apk">
     <strong>⬇️ DESCARGAR KAI PARA ANDROID (APK)</strong>
   </a>
 </p>
 
 <p align="center">
-  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2Fgithub.com%2FPaulo1426%2FKAI%2Freleases%2Fdownload%2Fapk-latest%2Fkai_v_1.0.1.apk" alt="Código QR para descargar el APK de KAI" width="220">
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2Fgithub.com%2FPaulo1426%2FKAI%2Freleases%2Fdownload%2Fapk-latest%2Fkai_v_1.0.2.apk" alt="Código QR para descargar el APK de KAI" width="220">
   <br>
   <em>Escanea el código QR para descargar el APK</em>
 </p>
@@ -39,7 +39,7 @@ e instalar la última versión directamente desde GitHub.
 5. Para conversar, toca el icono de cuenta y conecta tu cuenta de Google.
 
 Si tu teléfono dice que no es compatible, usa el
-[APK de 32 bits](https://github.com/Paulo1426/KAI/releases/download/apk-latest/kai_v_1.0.1_32bits.apk).
+[APK de 32 bits](https://github.com/Paulo1426/KAI/releases/download/apk-latest/kai_v_1.0.2_32bits.apk).
 Consulta también las [últimas versiones de KAI](https://github.com/Paulo1426/KAI/releases/tag/apk-latest).
 
 ---
@@ -168,19 +168,19 @@ Antes de publicar, guarda en un lugar seguro estas tres cosas. No están en GitH
 Con la firma en su sitio:
 
 ```
-flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols/1.0.1-apk --dart-define-from-file=env.json
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols/1.0.2-apk --dart-define-from-file=env.json
 ```
 
 Para Play Store se sube un App Bundle (`build/app/outputs/bundle/release/app-release.aab`):
 
 ```
-flutter build appbundle --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols/1.0.1 --dart-define-from-file=env.json
+flutter build appbundle --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols/1.0.2 --dart-define-from-file=env.json
 ```
 
 Cambia el número de las carpetas de símbolos en cada versión; el APK y el App Bundle usan carpetas distintas para no pisarse. El código sale ofuscado; los errores se leen con `flutter symbolize`.
 
 A la versión `apk-latest` de GitHub se suben `app-arm64-v8a-release.apk` como
-`kai_v_1.0.1.apk` y `app-armeabi-v7a-release.apk` como `kai_v_1.0.1_32bits.apk`.
+`kai_v_1.0.2.apk` y `app-armeabi-v7a-release.apk` como `kai_v_1.0.2_32bits.apk`.
 
 ---
 

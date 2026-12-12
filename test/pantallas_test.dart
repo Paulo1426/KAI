@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kai/main.dart';
+import 'package:kai/tema.dart';
+import 'package:kai/widgets/aviso_cuenta.dart';
 import 'package:kai/widgets/cabe.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,6 +33,48 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getRect(find.byType(Text)).bottom, lessThanOrEqualTo(100.01));
   });
+
+  for (final MapEntry(key: nombre, value: medida) in _pantallas.entries) {
+    for (final letra in [1.0, 2.0]) {
+      testWidgets('el aviso de cuenta se ve en $nombre con letra x$letra', (
+        tester,
+      ) async {
+        tester.view.physicalSize = medida;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = letra;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        late BuildContext pantalla;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: temaKai(),
+            home: Builder(
+              builder: (context) {
+                pantalla = context;
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+        avisarCuenta(
+          pantalla,
+          icono: Icons.check,
+          destacado: true,
+          titulo: 'Cuenta vinculada',
+          texto:
+              'Ya puedes conversar con KAI.\nun.correo.bastante.largo@example.com',
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Cuenta vinculada'), findsOneWidget);
+
+        await tester.tap(find.text('Entendido'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+      });
+    }
+  }
 
   for (final MapEntry(key: nombre, value: medida) in _pantallas.entries) {
     for (final letra in [1.0, 2.0]) {

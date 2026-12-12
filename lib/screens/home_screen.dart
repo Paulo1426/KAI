@@ -8,6 +8,7 @@ import '../services/cerebro.dart';
 import '../services/responder.dart';
 import '../services/voces.dart';
 import '../tema.dart';
+import '../widgets/aviso_cuenta.dart';
 import '../widgets/boton_microfono.dart';
 import '../widgets/cabe.dart';
 import 'bienvenida_screen.dart';
@@ -108,11 +109,29 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       if (accion == 'borrar') {
         await borrarCuenta();
-        aviso = 'Tu cuenta y tus datos se borraron.';
+        if (!mounted) return;
+        avisarCuenta(
+          context,
+          icono: Icons.delete_outline,
+          titulo: 'Cuenta borrada',
+          texto: 'La cuenta de $correo y sus datos se borraron de KAI.',
+        );
       } else if (correo != null) {
         await desconectarGoogle();
-      } else if (await conectarGoogle() == null) {
-        aviso = 'No se conectó la cuenta.';
+        if (!mounted) return;
+        avisarCuenta(
+          context,
+          icono: Icons.logout,
+          titulo: 'Cuenta desconectada',
+          texto: 'Para volver a conversar con KAI, conecta tu cuenta.',
+        );
+      } else {
+        final nuevo = await conectarGoogle();
+        if (nuevo == null) {
+          aviso = 'No se conectó la cuenta.';
+        } else {
+          _avisarVinculada(nuevo);
+        }
       }
     } on StateError {
       aviso = 'Google todavía no está configurado en esta versión.';
@@ -125,6 +144,17 @@ class _HomeScreenState extends State<HomeScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text(aviso)));
     }
+  }
+
+  void _avisarVinculada(String correo) {
+    if (!mounted) return;
+    avisarCuenta(
+      context,
+      icono: Icons.check,
+      destacado: true,
+      titulo: 'Cuenta vinculada',
+      texto: 'Ya puedes conversar con KAI.\n$correo',
+    );
   }
 
   Future<bool> _confirmarBorrado() async =>
@@ -214,7 +244,11 @@ class _HomeScreenState extends State<HomeScreen> {
     String? enVoz;
     if (respuesta == null && hayServidor) {
       _mostrar('Pensando…');
+      // La primera pregunta puede abrir el inicio de sesión: también se avisa.
+      final antes = await cuentaGoogle();
       final dada = await _cerebro.preguntar(texto);
+      final ahora = await cuentaGoogle();
+      if (antes == null && ahora != null) _avisarVinculada(ahora);
       if (!mounted || turno != _turno) return;
       respuesta = dada.texto;
       enVoz = dada.enVoz;
