@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrar tu cuenta · KAI</title>
+<link rel="icon" href="icono.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+<p><a href="./">← KAI</a></p>
+<h1>Borrar tu cuenta de KAI</h1>
+<p>Aquí borras tu cuenta sin tener la app instalada. No se puede deshacer.</p>
+<ul>
+  <li><strong>Se borra:</strong> tu correo, tu nombre y tu identificador de Google del servidor de KAI.</li>
+  <li><strong>Se queda hasta el día siguiente:</strong> el número de preguntas que hiciste hoy, guardado con un
+  identificador derivado de tu cuenta, para que borrar y volver a entrar no reinicie el límite.</li>
+</ul>
+
+<div class="placa">
+  <h2>Entra con la cuenta que quieres borrar</h2>
+  <div id="entrar"></div>
+  <div id="confirmar" hidden>
+    <p>Vas a borrar la cuenta de KAI de <strong id="correo"></strong>.</p>
+    <button class="boton" id="borrar" type="button">Borrar mi cuenta</button>
+    <button class="enlace" id="cancelar" type="button">Cancelar</button>
+  </div>
+  <p id="aviso" role="status"></p>
+  <noscript><p>Esta página necesita JavaScript.</p></noscript>
+</div>
+
+<footer><a href="./">Inicio</a> · <a href="privacidad.html">Política de privacidad</a></footer>
+</main>
+<script>
+// Los tres valores son públicos: van dentro de cualquier APK de KAI.
+const SERVIDOR = 'https://wkmqahewsqwqvukmygdr.supabase.co';
+const CLAVE = 'sb_publishable_fBOrdIGtp6G6TZSofkcYBw_nN-xHzMw';
+const CLIENTE = '370604325099-8n57bc80mte1r3url35ds218fsu56bei.apps.googleusercontent.com';
+const $ = (id) => document.getElementById(id);
+let credencial = null;
+let correo = '';
+
+function iniciar() {
+  google.accounts.id.initialize({ client_id: CLIENTE, callback: entro });
+  google.accounts.id.renderButton($('entrar'), { theme: 'outline', size: 'large', locale: 'es' });
+}
+
+function sinGoogle() {
+  $('aviso').textContent = 'No se pudo cargar el inicio de sesión de Google. Revisa tu conexión y recarga.';
+}
+
+function confirmando(si) {
+  $('entrar').hidden = si;
+  $('confirmar').hidden = !si;
+}
+
+function entro(respuesta) {
+  credencial = respuesta.credential;
+  const carga = credencial.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  correo = JSON.parse(atob(carga)).email;
+  $('correo').textContent = correo;
+  $('aviso').textContent = '';
+  confirmando(true);
+}
+
+async function pedir(ruta, cabeceras, cuerpo) {
+  const res = await fetch(SERVIDOR + ruta, {
+    method: 'POST',
+    headers: { apikey: CLAVE, 'Content-Type': 'application/json', ...cabeceras },
+    body: cuerpo && JSON.stringify(cuerpo),
+  });
+  if (!res.ok) throw new Error(ruta + ' ' + res.status);
+  return res.json();
+}
+
+$('borrar').onclick = async () => {
+  $('borrar').disabled = true;
+  $('aviso').textContent = 'Borrando…';
+  try {
+    const sesion = await pedir('/auth/v1/token?grant_type=id_token', {}, { provider: 'google', id_token: credencial });
+    await pedir('/functions/v1/borrar_cuenta', { Authorization: 'Bearer ' + sesion.access_token });
+    google.accounts.id.revoke(correo, () => {});
+    $('confirmar').hidden = true;
+    $('aviso').textContent = 'Listo: KAI ya no tiene ninguna cuenta de ' + correo + '.';
+  } catch (error) {
+    console.error(error);
+    $('aviso').textContent = 'No se pudo borrar la cuenta. Recarga la página e inténtalo otra vez.';
+    $('borrar').disabled = false;
+  }
+};
+
+$('cancelar').onclick = () => {
+  credencial = null;
+  confirmando(false);
+};
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="iniciar()" onerror="sinGoogle()"></script>
+</body>
+</html>
