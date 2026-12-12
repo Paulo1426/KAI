@@ -1,0 +1,21 @@
+/* Mismos colores y letra que la app (lib/tema.dart). */
+@font-face { font-family: 'DM Sans'; src: url('DMSans.ttf') format('truetype'); font-weight: 100 1000; font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #000; font: 16px/1.6 'DM Sans', system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 32px 20px 56px; }
+header { text-align: center; }
+header img { width: 112px; height: 112px; border-radius: 26px; }
+h1 { font-size: 40px; line-height: 1.15; letter-spacing: -0.035em; margin: 16px 0 8px; }
+h2 { font-size: 22px; line-height: 1.3; letter-spacing: -0.02em; margin: 36px 0 10px; }
+p.lema { color: #606060; font-size: 18px; margin: 0 0 24px; }
+a { color: #000; text-underline-offset: 3px; overflow-wrap: anywhere; }
+a:focus-visible { outline: 3px solid #ff5f1f; outline-offset: 2px; }
+.boton { display: inline-block; background: #ff5f1f; color: #140700; font-weight: 600; text-decoration: none; padding: 13px 24px; border-radius: 10px; }
+.placa { background: #f4f4f4; border-radius: 24px; padding: 4px 24px 20px; margin-top: 28px; }
+.placa h2 { margin-top: 20px; }
+.capturas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+.capturas img { width: 100%; height: auto; border-radius: 16px; border: 1px solid #0000001a; }
+.tabla { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 480px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 10px; border-bottom: 1px solid #0000001a; }
+footer { border-top: 1px solid #0000001a; margin-top: 44px; padding-top: 20px; font-size: 14px; color: #606060; }
