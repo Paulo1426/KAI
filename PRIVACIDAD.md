@@ -1,6 +1,6 @@
 # Política de privacidad de KAI
 
-Última actualización: 11 de diciembre de 2026.
+Última actualización: 12 de diciembre de 2026.
 
 KAI es un asistente de voz para Android. Esta página explica qué datos usa, a dónde van y cómo
 borrarlos. El código es abierto: <https://github.com/Paulo1426/KAI>.
@@ -37,8 +37,8 @@ La cuenta se guarda mientras la uses. El contador de uso, solo el día en curso.
 - **Desde la app:** abre el icono de cuenta y pulsa **Borrar mi cuenta**. Se borra tu cuenta del
   servidor y KAI deja de tener acceso a tu cuenta de Google. Si solo quieres cerrar sesión, pulsa
   **Desconectar**.
-- **Sin la app:** abre un aviso en <https://github.com/Paulo1426/KAI/issues> con el título «Borrar mi
-  cuenta» y el correo de tu cuenta de Google.
+- **Sin la app:** entra en <https://paulo1426.github.io/KAI/borrar-cuenta.html> con la cuenta de Google que
+  quieres borrar y confirma.
 
 Si desinstalas la app, se borran los datos del teléfono.
 

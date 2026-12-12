@@ -9,7 +9,8 @@ escritos con lo que hace el código hoy; revísalos antes de enviarlos.
 |---|---|
 | App Bundle | `build/app/outputs/bundle/release/app-release.aab` (se genera, no está en git) |
 | Icono 512×512 | `docs/play/icono-512.png` |
-| Política de privacidad | <https://github.com/Paulo1426/KAI/blob/main/PRIVACIDAD.md> |
+| Política de privacidad | <https://paulo1426.github.io/KAI/privacidad.html> |
+| Página principal | <https://paulo1426.github.io/KAI/> (rama `gh-pages`; si cambia `PRIVACIDAD.md`, actualiza allí `privacidad.html`) |
 | Capturas del teléfono | `docs/play/captura-1-inicio.png`, `captura-2-escuchando.png`, `captura-3-oye.png` y `captura-4-bienvenida.png` (1080×1920) |
 | Gráfico de función | `docs/play/grafico-1024x500.png` (1024×500) |
 
@@ -41,6 +42,18 @@ escritos con lo que hace el código hoy; revísalos antes de enviarlos.
 > Para conversar necesitas iniciar sesión con tu cuenta de Google. Solo se usa para saber quién eres
 > y poner un límite diario de preguntas por persona. Puedes borrar tu cuenta desde la app.
 
+## Acceso a la app (Contenido de la app → datos de inicio de sesión)
+
+Para conversar hay que iniciar sesión, así que Play pide una cuenta para revisar. Crea un Gmail **solo para
+eso**, sin verificación en dos pasos, y escribe su correo y contraseña en Play Console (nunca en el
+repositorio). Instrucciones para pegar, en inglés:
+
+> 1. Open the app and tap "Continuar" on the welcome screen. 2. Tap the account icon at the top and choose
+> "Conectar con Google". 3. Sign in with the account provided. 4. Tap the microphone and ask a question in
+> Spanish, for example "¿Qué puedes hacer?".
+
+[Requisitos de Google](https://support.google.com/googleplay/android-developer/answer/15748846).
+
 ## Permisos: qué responder si Play pregunta
 
 | Permiso | Para qué se usa | Sin él |
@@ -69,7 +82,8 @@ KAI **no** usa el servicio de accesibilidad.
 ## Seguridad de los datos (borrador)
 
 ¿La app recoge o comparte datos? **Sí.** Cifrado en tránsito: **sí** (HTTPS). Los usuarios pueden
-pedir que se borren sus datos: **sí** (en la app y con la dirección de la política).
+pedir que se borren sus datos: **sí**. Dirección para borrar la cuenta:
+<https://paulo1426.github.io/KAI/borrar-cuenta.html> (también hay botón en la app).
 
 | Tipo de dato | Recogido | Compartido | Para qué |
 |---|---|---|---|
@@ -85,15 +99,23 @@ cambiar la respuesta.
 
 ## Antes de enviar a producción
 
-1. **Google Cloud:** quitar `calendar.events` de *Acceso a los datos*, poner la política en *Branding* y
-   **Publicar la app**, o solo entran los usuarios de prueba.
-2. **Gemini:** facturación activada, topes del servidor subidos (`POR_USUARIO_AL_DIA` y `TOTAL_AL_DIA`
+1. **Google Cloud:** quitar `calendar.events` de *Acceso a los datos*. En *Branding* poner el nombre, los
+   correos, la página principal y la política de arriba, el dominio autorizado `paulo1426.github.io` y
+   ningún logo. Luego *Público* → **Publicar la app**, o solo entran los usuarios de prueba. Mostrar nombre
+   y logo en la pantalla de Google pide una
+   [verificación de marca](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification),
+   que puede hacerse después.
+2. **Firma de Play (sin esto no se puede iniciar sesión en la app bajada de Play):** Play vuelve a firmar
+   la app con su propia clave. Tras subir el primer `.aab`, copia la huella SHA-1 de *Integridad de la
+   app → Firma de aplicaciones* y crea en Google Cloud otro cliente **Android** con `com.paulo.kai` y esa
+   huella.
+3. **Gemini:** facturación activada, topes del servidor subidos (`POR_USUARIO_AL_DIA` y `TOTAL_AL_DIA`
    en `supabase/functions/*/index.ts`) y alerta de gasto.
-3. **Prueba cerrada:** una cuenta de desarrollador *personal* creada después del 13 de noviembre de 2023
+4. **Prueba cerrada:** una cuenta de desarrollador *personal* creada después del 13 de noviembre de 2023
    debe tener una prueba cerrada con **12 testers, 14 días seguidos**, antes de pedir producción
    ([Google](https://support.google.com/googleplay/android-developer/answer/14151465)). Sube el `.aab` a
    «Prueba cerrada», añade a los testers por correo (hay que pasarlos también a Google Cloud si la app
    sigue en *Pruebas*) y consigue unos cuantos más de 12 por si alguno se sale.
-4. **Respaldo** de `kai-release.jks`, `key.properties` y `build/symbols/<versión>`. Al subir el primer
+5. **Respaldo** de `kai-release.jks`, `key.properties` y `build/symbols/<versión>`. Al subir el primer
    `.aab`, Play te ofrece su firma de aplicaciones: acéptala; tu `.jks` pasa a ser la clave de subida.
-5. **Cada versión nueva:** subir `version` en `pubspec.yaml` (1.0.1+2 → +3…) y compilar de nuevo.
+6. **Cada versión nueva:** subir `version` en `pubspec.yaml` (1.0.1+2 → +3…) y compilar de nuevo.

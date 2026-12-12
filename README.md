@@ -78,7 +78,7 @@ Consulta también las [últimas versiones de KAI](https://github.com/Paulo1426/K
   con la app cerrada. Gasta más batería.
 - **Asistente del teléfono:** puedes elegir KAI como app de asistente digital de Android.
 - **Cabe en tu pantalla:** teléfonos y tablets, de pie o acostados, sin desplazarse.
-- **Sin cuenta:** se usa desde el primer momento, con un límite diario de preguntas.
+- **Cuenta de Google:** para conversar inicia sesión una vez, con un límite diario de preguntas. La hora y la fecha se contestan sin cuenta.
 
 ---
 
@@ -146,7 +146,7 @@ El modelo de las voces es `gemini-3.8-flash-lite-tts` (se cambia con el secreto
 
 KAI usa tu cuenta de Google solo para saber quién eres (límite diario por persona). No pide permisos de tus datos, así que no necesita la verificación de Google.
 
-1. En [Google Cloud](https://console.cloud.google.com) crea un proyecto y, en Google Auth Platform, configura la pantalla de consentimiento como **Externo** con el nombre KAI y la política de privacidad (`PRIVACIDAD.md`). No agregues permisos extra y pulsa **Publicar la app**.
+1. En [Google Cloud](https://console.cloud.google.com) crea un proyecto y, en Google Auth Platform, configura la pantalla de consentimiento como **Externo** con el nombre KAI. No agregues permisos extra ni logo y pulsa **Publicar la app**: pidiendo solo correo y nombre no hay verificación.
 2. En *Clientes* crea un cliente **Android** por cada firma (paquete `com.paulo.kai` y la huella SHA-1 de `kai-release.jks`; otra para la de depuración) y uno de tipo **Aplicación web**.
 3. Pon el ID del cliente web (`…apps.googleusercontent.com`) en `env.json` como `GOOGLE_SERVER_CLIENT_ID`. No es secreto, pero cada fork usa el suyo.
 
